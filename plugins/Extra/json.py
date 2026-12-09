@@ -1,6 +1,4 @@
-# Don't Remove Credit @VJ_Botz
-# Subscribe YouTube Channel For Amazing Bot @Tech_VJ
-# Ask Doubt on telegram @KingVJ01
+# Credit: @dotxbrain_official
 
 
 import os
@@ -28,7 +26,7 @@ async def jsonify(_, message):
             caption=str(e),
             disable_notification=True,
             quote=True,
-            reply_markup=reply_markup
+            reply_markup=pk
         )            
         os.remove("json.text")
 

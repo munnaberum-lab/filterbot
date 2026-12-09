@@ -1,6 +1,4 @@
-# Don't Remove Credit @VJ_Botz
-# Subscribe YouTube Channel For Amazing Bot @Tech_VJ
-# Ask Doubt on telegram @KingVJ01
+# Credit: @dotxbrain_official
 
 from pyrogram import Client, filters
 from pyrogram.enums import MessageMediaType
@@ -32,6 +30,7 @@ async def refunc(client, message, new_name, msg):
             else:
                 markup = InlineKeyboardMarkup(
                     [[InlineKeyboardButton("📁 Document", callback_data="upload_document")]])
+            out_filename = new_name + "." + filename.split(".")[-1]
             await message.reply_text(f"**Select the output file type**\n**🎞New Name** :- ```{out_filename}```", reply_to_message_id=msg.id, reply_markup=markup)
 
         except:

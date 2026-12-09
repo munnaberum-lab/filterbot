@@ -1,6 +1,4 @@
-# Don't Remove Credit @VJ_Botz
-# Subscribe YouTube Channel For Amazing Bot @Tech_VJ
-# Ask Doubt on telegram @KingVJ01
+# Credit: @dotxbrain_official
 
 from pyrogram import Client, filters
 
@@ -35,9 +33,9 @@ DART_E_MOJI = "🎯"
 )
 async def throw_dart(client, message):
     """ /throw an @AnimatedDart """
-    rep_mesg_id = message.message_id
+    rep_mesg_id = message.id
     if message.reply_to_message:
-        rep_mesg_id = message.reply_to_message.message_id
+        rep_mesg_id = message.reply_to_message.id
     await client.send_dice(
         chat_id=message.chat.id,
         emoji=DART_E_MOJI,
@@ -55,9 +53,9 @@ DICE_E_MOJI = "🎲"
 )
 async def roll_dice(client, message):
     """ @RollADie """
-    rep_mesg_id = message.message_id
+    rep_mesg_id = message.id
     if message.reply_to_message:
-        rep_mesg_id = message.reply_to_message.message_id
+        rep_mesg_id = message.reply_to_message.id
     await client.send_dice(
         chat_id=message.chat.id,
         emoji=DICE_E_MOJI,
@@ -74,9 +72,9 @@ TRY_YOUR_LUCK = "🎰"
 )
 async def luck_cownd(client, message):
     """ /luck an @animatedluck """
-    rep_mesg_id = message.message_id
+    rep_mesg_id = message.id
     if message.reply_to_message:
-        rep_mesg_id = message.reply_to_message.message_id
+        rep_mesg_id = message.reply_to_message.id
     await client.send_dice(
         chat_id=message.chat.id,
         emoji=TRY_YOUR_LUCK,
@@ -94,9 +92,9 @@ GOAL_E_MOJI = "⚽"
 )
 async def roll_dice(client, message):
     """ @Goal """
-    rep_mesg_id = message.message_id
+    rep_mesg_id = message.id
     if message.reply_to_message:
-        rep_mesg_id = message.reply_to_message.message_id
+        rep_mesg_id = message.reply_to_message.id
     await client.send_dice(
         chat_id=message.chat.id,
         emoji=GOAL_E_MOJI,
