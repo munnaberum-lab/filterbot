@@ -1,532 +1,177 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <link rel="shortcut icon" href="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" type="image/x-icon">
-    <meta property="og:image" content="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" itemprop="thumbnailUrl">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>{{file_name}} - Download | DOTXBRAIN</title>
-    
-    <!-- Stylesheets -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <style>
-        :root {
-            --primary: #a855f7;
-            --dark: #050505;
-        }
-        
-        body {
-            background: var(--dark);
-            color: white;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-            overflow-x: hidden;
-        }
-        
-        /* Gradient Background */
-        .gradient-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, 
-                rgba(168, 85, 247, 0.1) 0%, 
-                rgba(255, 0, 128, 0.1) 25%, 
-                rgba(255, 165, 0, 0.1) 50%, 
-                rgba(0, 200, 255, 0.1) 75%, 
-                rgba(168, 85, 247, 0.1) 100%);
-            background-size: 400% 400%;
-            animation: gradientShift 15s ease infinite;
-            z-index: -2;
-        }
-        
-        @keyframes gradientShift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-        
-        /* Glass Effect */
-        .glass-card {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-        
-        /* Navbar */
-        .navbar-dark {
-            background: rgba(5, 5, 5, 0.95);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(168, 85, 247, 0.2);
-        }
-        
-        .brand-text {
-            background: linear-gradient(to right, #fff, #a855f7);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        
-        /* Hamburger Menu */
-        .hamburger {
-            width: 30px;
-            height: 20px;
-            position: relative;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        
-        .hamburger span {
-            display: block;
-            height: 3px;
-            width: 100%;
-            background: white;
-            border-radius: 2px;
-            transition: all 0.3s;
-        }
-        
-        /* Sidebar */
-        #sidebar {
-            position: fixed;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            max-width: 320px;
-            height: 100%;
-            background: rgba(15, 15, 20, 0.98);
-            backdrop-filter: blur(15px);
-            z-index: 1050;
-            transition: 0.4s ease;
-            border-right: 1px solid rgba(168,85,247,0.3);
-            overflow-y: auto;
-        }
-        
-        #sidebar.active { left: 0; }
-        
-        .overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.7);
-            z-index: 1049;
-            display: none;
-            backdrop-filter: blur(3px);
-        }
-        
-        .overlay.active { display: block; }
-        
-        /* Download Button */
-        .download-btn {
-            background: linear-gradient(135deg, #a855f7, #7c3aed, #6d28d9);
-            border: none;
-            border-radius: 50px;
-            padding: 18px 40px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(168,85,247,0.4);
-        }
-        
-        .download-btn::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-            transition: 0.5s;
-        }
-        
-        .download-btn:hover::before {
-            left: 100%;
-        }
-        
-        .download-btn:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(168,85,247,0.6);
-        }
-        
-        /* Error Animation */
-        .error-pulse {
-            animation: errorPulse 2s infinite;
-        }
-        
-        @keyframes errorPulse {
-            0%, 100% { 
-                color: #ff4757;
-                text-shadow: 0 0 10px rgba(255, 71, 87, 0.5);
-            }
-            50% { 
-                color: #ff6b81;
-                text-shadow: 0 0 20px rgba(255, 107, 129, 0.7);
-            }
-        }
-        
-        /* File Info Card */
-        .file-info-card {
-            background: rgba(255,255,255,0.05);
-            border-left: 4px solid #a855f7;
-            border-radius: 12px;
-            padding: 15px;
-            margin: 20px 0;
-        }
-        
-        /* Responsive Adjustments */
-        @media (max-width: 768px) {
-            .download-btn {
-                padding: 15px 30px;
-                font-size: 1.1rem;
-            }
-            
-            .container {
-                padding-left: 15px;
-                padding-right: 15px;
-            }
-        }
-        
-        @media (max-width: 576px) {
-            .download-btn {
-                padding: 12px 24px;
-                font-size: 1rem;
-            }
-            
-            #sidebar {
-                max-width: 280px;
-            }
-        }
-        
-        /* Loading Animation */
-        .loading-dots {
-            display: inline-block;
-        }
-        
-        .loading-dots span {
-            animation: dots 1.5s infinite;
-            opacity: 0;
-        }
-        
-        .loading-dots span:nth-child(2) { animation-delay: 0.5s; }
-        .loading-dots span:nth-child(3) { animation-delay: 1s; }
-        
-        @keyframes dots {
-            0%, 100% { opacity: 0; }
-            50% { opacity: 1; }
-        }
-        
-        /* Social Icons */
-        .social-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(255,255,255,0.1);
-            transition: all 0.3s;
-        }
-        
-        .social-icon:hover {
-            transform: translateY(-3px);
-            background: rgba(168,85,247,0.2);
-        }
-        
-        /* Progress Bar */
-        .progress-bar {
-            width: 100%;
-            height: 6px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 3px;
-            overflow: hidden;
-            margin: 20px 0;
-        }
-        
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(to right, #a855f7, #7c3aed);
-            border-radius: 3px;
-            animation: progressPulse 2s infinite;
-        }
-        
-        @keyframes progressPulse {
-            0%, 100% { opacity: 0.7; }
-            50% { opacity: 1; }
-        }
-    </style>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07060c">
+<link rel="shortcut icon" href="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png">
+<meta property="og:title" content="{{file_name|e}} - Download | DOTXBRAIN">
+<meta property="og:image" content="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png">
+<title>{{file_name|e}} - Download | DOTXBRAIN</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--a:#a855f7;--b:#ec4899;--bg:#07060c;--g:rgba(255,255,255,.06);--l:rgba(255,255,255,.11);--t:#f4f1fb;--m:#a39fb5;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font:400 15px/1.5 Outfit,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.26;animation:fl 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:var(--a);top:-20vmax;left:-15vmax}
+.bg i:nth-child(2){background:var(--b);bottom:-25vmax;right:-15vmax;animation-delay:-8s}
+.bg i:nth-child(3){background:#22d3ee;width:30vmax;height:30vmax;top:40%;left:50%;opacity:.1;animation-delay:-14s}
+.bg:after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@keyframes fl{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.bg i{animation:none}}
+.c{background:var(--g);border:1px solid var(--l);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(7,6,12,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--l)}
+.br{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.06em;background:linear-gradient(90deg,#fff,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.br img{width:34px;height:34px;border-radius:50%;border:2px solid var(--a)}
+.hb{width:38px;height:38px;border:0;background:var(--g);border-radius:12px;color:var(--t);cursor:pointer;margin-right:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:14px;border:1px solid var(--l);background:var(--g);color:var(--t);font:600 13px Outfit,sans-serif;cursor:pointer;transition:.2s;white-space:nowrap;text-decoration:none}
+.btn:hover{transform:translateY(-2px);border-color:var(--a)}
+.btn.on,.pri{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent;box-shadow:0 8px 24px -8px var(--a)}
+main{max-width:980px;margin:0 auto;padding:16px 14px 40px;transition:max-width .3s}
+.th main{max-width:1500px}
+h1{font-size:clamp(17px,3.4vw,26px);line-height:1.25;margin:6px 0 10px;font-weight:800;word-break:break-word}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--a) 22%,transparent);border:1px solid color-mix(in srgb,var(--a) 45%,transparent)}
+.vc{position:relative;margin:14px 0;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px var(--a),0 0 0 1px var(--l)}
+.plyr{--plyr-control-radius:10px}
+.gz{position:absolute;inset:0 0 58px 0;z-index:2;touch-action:manipulation;user-select:none}
+.ind{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:4;padding:10px 18px;border-radius:99px;background:rgba(0,0,0,.6);font-weight:800;opacity:0;pointer-events:none;transition:.2s}
+.ind.s{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.sub{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);max-width:92%;z-index:3;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(14px,2.6vw,26px);text-shadow:0 2px 6px #000;background:rgba(0,0,0,.45);padding:2px 12px;border-radius:8px;display:none}
+.wm{position:absolute;top:10px;right:12px;z-index:3;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;opacity:.55;pointer-events:none}
+.wm img{width:20px;border-radius:50%}
+.au{position:absolute;inset:0 0 58px;z-index:1;display:none;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle,color-mix(in srgb,var(--a) 35%,#000),#000)}
+.au b{width:8px;height:30px;border-radius:4px;background:linear-gradient(var(--b),var(--a));animation:eq 1s ease-in-out infinite;animation-play-state:paused}
+.pl .au b{animation-play-state:running}
+.au b:nth-child(2n){animation-delay:-.4s}.au b:nth-child(3n){animation-delay:-.7s}.au b:nth-child(5n){animation-delay:-.2s}
+@keyframes eq{50%{height:110px}}
+.err{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:rgba(0,0,0,.85)}
+.bar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--m);margin:22px 0 10px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:14px}
+.info small{display:block;color:var(--m);font-size:11px}.info b{font-size:14px;word-break:break-all}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.app{padding:14px;text-align:center;cursor:pointer;transition:.2s;border:1px solid var(--l);background:var(--g);border-radius:18px;color:var(--t);font:600 13px Outfit}
+.app:hover{transform:translateY(-4px);border-color:var(--a)}
+.app i{display:flex;width:46px;height:46px;margin:0 auto 8px;border-radius:14px;align-items:center;justify-content:center;font-size:20px}
+.prem{margin-top:22px;padding:22px;text-align:center;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 25%,transparent),color-mix(in srgb,var(--b) 18%,transparent))}
+#sb{position:fixed;top:0;left:-340px;width:320px;max-width:86%;height:100%;z-index:60;padding:22px;background:rgba(12,10,20,.97);border-right:1px solid var(--l);transition:.35s;overflow:auto}
+#sb.on{left:0}
+.ov{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);display:none}
+.ov.on{display:block}
+.sl{display:flex;align-items:center;gap:12px;padding:12px;margin-top:10px;border-radius:14px;background:var(--g);border:1px solid var(--l);color:var(--t);text-decoration:none;font-weight:600}
+#md{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);padding:16px}
+#md.on{display:flex}
+#md .c{background:#120f1d;padding:20px;max-width:380px;width:100%;text-align:center}
+#qr{background:#fff;padding:10px;border-radius:12px;display:inline-block;margin:10px 0}
+#st{position:absolute;left:10px;top:10px;z-index:4;font:11px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.65);padding:6px 10px;border-radius:8px;display:none;white-space:pre}
+#tt{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);z-index:90;padding:11px 18px;border-radius:14px;background:#1b1530;border:1px solid var(--a);transition:.3s;font-size:13px;max-width:90%}
+#tt.s{transform:translate(-50%,0)}
+footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
+</style>
+<style>
+.hero{padding:22px;margin-top:16px;text-align:center}
+.fi{width:84px;height:84px;margin:0 auto 12px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:38px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 20px 50px -15px var(--a);overflow:hidden}
+.fi img{width:100%;height:100%;object-fit:cover}
+.big{position:relative;display:inline-flex;align-items:center;gap:12px;margin:16px 0 6px;padding:18px 38px;border-radius:99px;border:0;color:#fff;font:800 18px Outfit;text-decoration:none;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 18px 44px -12px var(--a);overflow:hidden;transition:.25s}
+.big:hover{transform:translateY(-4px) scale(1.02)}
+.big:after{content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:sh 2.6s infinite}
+@keyframes sh{to{left:160%}}
+.rg{width:26px;height:26px;transform:rotate(-90deg)}.rg circle{fill:none;stroke-width:4}
+.rg .t{stroke:rgba(255,255,255,.3)}.rg .p{stroke:#fff;stroke-dasharray:63;stroke-dashoffset:0;stroke-linecap:round}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+code{display:block;padding:12px;border-radius:12px;background:rgba(0,0,0,.4);font:12px/1.5 ui-monospace,monospace;word-break:break-all;color:#d8c7ff;text-align:left}
+details{padding:12px 16px;margin-top:8px}summary{cursor:pointer;font-weight:600}details p{color:var(--m);margin:8px 0 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:7px 4px;border-bottom:1px solid var(--l)}td:last-child{text-align:right;color:var(--m)}
+.rc{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--l);font-size:13px}.rc span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec{padding:16px;margin-top:14px}
+</style>
 </head>
 <body>
-
-    <!-- Gradient Background -->
-    <div class="gradient-bg"></div>
-    
-    <!-- Overlay for Sidebar -->
-    <div class="overlay" onclick="toggleSidebar()"></div>
-
-    <!-- Sidebar -->
-    <div id="sidebar">
-        <div class="p-4 h-100 d-flex flex-column">
-            <!-- Close Button -->
-            <div class="text-end mb-4">
-                <button class="btn btn-close btn-close-white" onclick="toggleSidebar()"></button>
-            </div>
-            
-            <!-- Logo -->
-            <div class="text-center mb-5">
-                <img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" 
-                     class="rounded-circle border border-3 border-purple-500 shadow-lg mb-3"
-                     style="width: 120px; height: 120px; object-fit: cover;">
-                <h2 class="brand-text fw-bold">DOTXBRAIN</h2>
-                <p class="text-muted small">Premium Streaming & Downloads</p>
-            </div>
-            
-            <!-- Social Links -->
-            <div class="mb-5">
-                <h5 class="text-white mb-3">Connect With Us</h5>
-                <div class="d-flex justify-content-center gap-3">
-                    <a href="https://t.me/dotxbrain_official" class="social-icon text-primary">
-                        <i class="fab fa-telegram fa-lg"></i>
-                    </a>
-                    <a href="https://youtube.com/@dotxbrain" class="social-icon text-danger">
-                        <i class="fab fa-youtube fa-lg"></i>
-                    </a>
-                </div>
-            </div>
-            
-            <!-- Navigation Links -->
-            <div class="mb-auto">
-                <div class="list-group list-group-flush">
-                    <a href="https://t.me/dotxbrain_official" 
-                       class="list-group-item list-group-item-action bg-transparent text-white border-secondary">
-                        <i class="fab fa-telegram me-3"></i> Telegram Channel
-                    </a>
-                    <a href="https://youtube.com/@dotxbrain" 
-                       class="list-group-item list-group-item-action bg-transparent text-white border-secondary">
-                        <i class="fab fa-youtube me-3"></i> YouTube Channel
-                    </a>
-                </div>
-            </div>
-            
-            <!-- Footer -->
-            <div class="text-center text-muted small mt-4">
-                <p>v2.6.0 • Download Manager</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
-        <div class="container">
-            <div class="d-flex align-items-center w-100">
-                <!-- Hamburger Menu -->
-                <div class="hamburger me-3" onclick="toggleSidebar()">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-                
-                <!-- Logo -->
-                <div class="d-flex align-items-center me-auto">
-                    <img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" 
-                         class="rounded-circle me-2" 
-                         style="width: 40px; height: 40px;">
-                    <span class="navbar-brand mb-0 h1 brand-text">DOTXBRAIN</span>
-                </div>
-                
-                <!-- VIP Button -->
-                <a href="https://t.me/dotxbrain_official" 
-                   class="btn btn-purple btn-sm px-3 py-2 rounded-pill">
-                    <i class="fas fa-crown me-1"></i> JOIN VIP
-                </a>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="container py-5 mt-5">
-        <div class="row justify-content-center align-items-center min-vh-75">
-            <div class="col-lg-8 col-md-10 col-sm-12">
-                <!-- File Info Card -->
-                <div class="glass-card p-4 mb-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-file-video text-purple me-3 fs-4"></i>
-                        <div>
-                            <h4 class="mb-0 text-truncate">{{file_name}}</h4>
-                            <small class="text-muted">Ready to download</small>
-                        </div>
-                    </div>
-                    
-                    <div class="file-info-card">
-                        <div class="row">
-                            <div class="col-6">
-                                <small class="text-muted">File Type</small>
-                                <p class="mb-0"><i class="fas fa-film me-2"></i>Video File</p>
-                            </div>
-                            <div class="col-6">
-                                <small class="text-muted">Status</small>
-                                <p class="mb-0"><i class="fas fa-check-circle text-success me-2"></i>Available</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Progress Bar (Simulated) -->
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: 100%;"></div>
-                    </div>
-                </div>
-                
-                <!-- Download Button -->
-                <div class="text-center mb-5">
-                    <h1 class="error-pulse mb-4">
-                        <i class="fas fa-download me-2"></i>
-                        Download<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
-                    </h1>
-                    
-                    <a href="{{file_url}}" class="download-btn mb-3" id="downloadLink">
-                        <i class="fas fa-download me-2"></i>
-                        DOWNLOAD NOW
-                    </a>
-                    
-                    <p class="text-muted mt-3">
-                        <i class="fas fa-info-circle me-2"></i>
-                        Click the button above to start downloading. File will save to your device.
-                    </p>
-                </div>
-                
-                <!-- Error Message -->
-                <div class="glass-card p-4 text-center">
-                    <h5 class="error-pulse mb-3">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        Download Error 404
-                    </h5>
-                    <p class="text-muted mb-0">
-                        If download doesn't start automatically, please check your internet connection or try again.
-                        {{file_name}}
-                    </p>
-                </div>
-                
-                <!-- Troubleshooting Tips -->
-                <div class="glass-card p-4 mt-4">
-                    <h6><i class="fas fa-wrench me-2"></i> Troubleshooting Tips</h6>
-                    <ul class="list-unstyled text-muted small">
-                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Ensure stable internet connection</li>
-                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Check device storage space</li>
-                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Use download manager for large files</li>
-                        <li><i class="fas fa-check-circle text-success me-2"></i> Contact support if issues persist</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="py-4 border-top border-secondary mt-5">
-        <div class="container">
-            <div class="row align-items-center">
-                <!-- Social Links -->
-                <div class="col-md-4 text-center text-md-start mb-3 mb-md-0">
-                    <div class="d-flex justify-content-center justify-content-md-start gap-3">
-                        <a href="https://t.me/dotxbrain_official" class="social-icon text-primary">
-                            <i class="fab fa-telegram"></i>
-                        </a>
-                        <a href="https://youtube.com/@dotxbrain" class="social-icon text-danger">
-                            <i class="fab fa-youtube"></i>
-                        </a>
-                    </div>
-                </div>
-                
-                <!-- Copyright -->
-                <div class="col-md-4 text-center mb-3 mb-md-0">
-                    <p class="mb-0 text-muted small">
-                        &copy; <span id="currentYear"></span> DOTXBRAIN
-                    </p>
-                    <p class="text-muted small">All Rights Reserved • Premium Streaming</p>
-                </div>
-                
-                <!-- Slogan -->
-                <div class="col-md-4 text-center text-md-end">
-                    <p class="mb-0 text-muted small">
-                        <i class="fas fa-heart text-danger"></i> Stream Without Limits
-                    </p>
-                </div>
-            </div>
-            
-            <!-- Quotes -->
-            <div class="row mt-4">
-                <div class="col-md-6 text-center text-md-start mb-3">
-                    <div class="glass-card p-3">
-                        <p class="mb-0 small">
-                            <i class="fas fa-quote-left text-purple me-2"></i>
-                            Think & just code it...
-                            <i class="fas fa-quote-right text-purple ms-2"></i>
-                        </p>
-                        <small class="text-muted">- DOTXBRAIN</small>
-                    </div>
-                </div>
-                <div class="col-md-6 text-center text-md-end">
-                    <div class="glass-card p-3">
-                        <p class="mb-0 small">
-                            <i class="fas fa-quote-left text-purple me-2"></i>
-                            Success is the journey of millions of failures and lots of hard work
-                            <i class="fas fa-quote-right text-purple ms-2"></i>
-                        </p>
-                        <small class="text-muted">- DOTXBRAIN</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <script>
-        // Sidebar Toggle
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.querySelector('.overlay');
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
-            
-            // Prevent body scroll when sidebar is open
-            if (sidebar.classList.contains('active')) {
-                document.body.style.overflow = 'hidden';
-            } else {
-                document.body.style.overflow = 'auto';
-            }
-        }
-        
-        // Set current year
-        document.getElementById('currentYear').textContent = new Date().getFullYear();
-        
-        // Auto-start download after 2 seconds
-        setTimeout(() => {
-            const downloadLink = document.getElementById('downloadLink');
-            if (downloadLink) {
-                // For mobile devices, we'll trigger the download
-                if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-                    window.location.href = downloadLink.href;
-                }
-            }
-        }, 2000);
-        
-        // Add download tracking
-        document.getElementById('downloadLink').addEventListener('click', function(e) {
-            e.preventDefault();
-            
-            // Show loading state
-            const originalText = this.innerHTML;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Preparing Download...';
-            this.disabled = true;
-            
-            // Simulate preparation time
-                                                                 
+<div class="bg"><i></i><i></i><i></i></div>
+<div class="ov" id="ov"></div>
+<aside id="sb">
+ <div style="text-align:center"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" width="96" style="border-radius:50%;border:3px solid var(--a)"><h3 class="br" style="justify-content:center;margin:10px 0 2px">DOTXBRAIN</h3><small style="color:var(--m)">Premium streaming &amp; downloads</small></div>
+ <a class="sl" href="https://t.me/dotxbrain_official" target="_blank"><i class="fab fa-telegram" style="color:#38bdf8"></i>Telegram Channel</a>
+ <a class="sl" href="https://youtube.com/@dotxbrain" target="_blank"><i class="fab fa-youtube" style="color:#f43f5e"></i>YouTube</a>
+ <a class="sl" href="https://www.instagram.com/dotxbrain" target="_blank"><i class="fab fa-instagram" style="color:#ec4899"></i>Instagram</a>
+ <a class="sl" href="https://t.me/dotxbrain" target="_blank"><i class="fas fa-headset" style="color:#34d399"></i>Support / Request</a>
+ <p style="text-align:center;color:var(--m);font-size:11px;margin-top:20px">v3.0 • Download Manager</p>
+</aside>
+<nav>
+ <div style="display:flex;align-items:center"><button class="hb" id="hb" aria-label="Menu"><i class="fas fa-bars"></i></button><div class="br"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" alt="">DOTXBRAIN</div></div>
+ <div style="display:flex;gap:8px"><button class="btn" id="ac" title="Change theme"><i class="fas fa-palette"></i></button><a class="btn pri" href="https://t.me/dotxbrain_official" target="_blank"><i class="fas fa-crown"></i>VIP</a></div>
+</nav>
+<main style="max-width:760px">
+ <div class="c hero">
+  <div class="fi" id="fi"><i class="fas fa-file"></i></div>
+  <h1>{{file_name|e}}</h1>
+  <div class="chips" id="chips" style="justify-content:center"></div>
+  <a class="big" id="dl" href="{{file_url|e}}" download>
+   <svg class="rg" id="rg" viewBox="0 0 24 24"><circle class="t" cx="12" cy="12" r="10"/><circle class="p" id="rp" cx="12" cy="12" r="10"/></svg><span id="bl">Download now</span></a>
+  <div style="font-size:13px;color:var(--m)"><span id="cd"></span> <button class="btn" id="ca" style="padding:4px 10px;font-size:12px">Cancel auto-start</button></div>
+ </div>
+ <div class="c info" style="margin-top:14px">
+  <div><small>Size</small><b>{{file_size|e}}</b></div><div><small>Type</small><b id="ty">-</b></div>
+  <div><small>Status</small><b style="color:#34d399"><i class="fas fa-circle-check"></i> Ready</b></div><div><small>File ID</small><b>{{file_unique_id|e}}</b></div>
+ </div>
+ <div class="c sec"><h2 style="margin-top:0">Download faster</h2>
+  <div class="tabs"><button class="btn" id="b1"><i class="fas fa-link"></i>Copy link</button><button class="btn" id="b2"><i class="fas fa-qrcode"></i>Phone QR</button><button class="btn" id="b3"><i class="fas fa-share-nodes"></i>Share</button><a class="btn" id="b4" style="display:none"><i class="fas fa-bolt"></i>Open in 1DM/ADM</a></div>
+  <div class="tabs"><button class="btn on" data-c="wget">wget</button><button class="btn" data-c="curl">curl</button><button class="btn" data-c="aria2c">aria2c</button></div>
+  <code id="cmd"></code><div id="qr" style="text-align:center"></div></div>
+ <div class="c sec"><h2 style="margin-top:0">Estimated time</h2><table id="eta"></table><p id="net" style="color:var(--m);font-size:12px;margin:8px 0 0"></p></div>
+ <div class="c sec" id="rcw" style="display:none"><h2 style="margin-top:0">Recent on this device</h2><div id="rc"></div></div>
+ <h2>Help</h2>
+ <details class="c"><summary>Download didn't start?</summary><p>Tap the button again, or copy the link into a download manager like 1DM, ADM or IDM. Make sure your browser isn't blocking downloads.</p></details>
+ <details class="c"><summary>Download stops halfway?</summary><p>Use a download manager (resume supported), check free storage and switch between Wi-Fi and mobile data.</p></details>
+ <details class="c"><summary>Link expired or file missing?</summary><p>Go back to the bot and request the file again, or report it using the button below.</p></details>
+ <p style="text-align:center;margin-top:18px"><a class="btn" id="rpt" target="_blank"><i class="fas fa-flag"></i>Report a problem</a></p>
+</main>
+<footer>&copy; <span id="yr"></span> DOTXBRAIN • All rights reserved</footer>
+<div id="tt"></div>
+<script>
+const S={{file_url|tojson}},N={{file_name|tojson}},SZ={{file_size|tojson}},PG=location.href;
+const $=s=>document.querySelector(s);
+const ls={g:(k,d)=>{try{const x=localStorage.getItem('dx:'+k);return x===null?d:JSON.parse(x)}catch(e){return d}},s:(k,x)=>{try{localStorage.setItem('dx:'+k,JSON.stringify(x))}catch(e){}}};
+const AND=/Android/i.test(navigator.userAgent);let tm;
+function toast(m){const t=$('#tt');t.textContent=m;t.classList.add('s');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('s'),2600)}
+const copy=(x,m)=>navigator.clipboard.writeText(x).then(()=>toast(m||'Copied!')).catch(()=>toast('Copy failed'));
+const TH=[['#a855f7','#ec4899'],['#22d3ee','#3b82f6'],['#34d399','#a3e635'],['#fb923c','#f43f5e'],['#fb7185','#a855f7']];let ti=ls.g('th',0);
+function theme(){const r=document.documentElement.style;r.setProperty('--a',TH[ti][0]);r.setProperty('--b',TH[ti][1])}theme();
+$('#ac').onclick=()=>{ti=(ti+1)%TH.length;ls.s('th',ti);theme()};
+const sb=()=>{$('#sb').classList.toggle('on');$('#ov').classList.toggle('on')};$('#hb').onclick=sb;$('#ov').onclick=sb;$('#yr').textContent=new Date().getFullYear();
+const ext=(N.split('.').pop()||'').toLowerCase();$('#ty').textContent=(ext||'file').toUpperCase();
+const IC={zip:'fa-file-zipper',rar:'fa-file-zipper','7z':'fa-file-zipper',pdf:'fa-file-pdf',apk:'fa-android',srt:'fa-closed-captioning',txt:'fa-file-lines',doc:'fa-file-word',docx:'fa-file-word',xls:'fa-file-excel',xlsx:'fa-file-excel',ppt:'fa-file-powerpoint',pptx:'fa-file-powerpoint',iso:'fa-compact-disc',exe:'fa-windows',json:'fa-file-code',py:'fa-file-code'};
+const IMG=['jpg','jpeg','png','gif','webp','bmp'].includes(ext);
+if(IMG){$('#fi').innerHTML='<img alt="" src="'+S+'">'}else{$('#fi').innerHTML='<i class="'+(ext=='apk'||ext=='exe'?'fab':'fas')+' '+(IC[ext]||'fa-file')+'"></i>'}
+(()=>{const c=[],m=r=>(N.match(r)||[])[0];[/2160p|4k/i,/1080p/i,/720p/i,/480p/i,/x265|hevc/i,/x264/i,/web-?dl|webrip|blu-?ray|hdrip/i,/hindi|english|tamil|telugu|dual[ ._-]audio/i,/(19|20)\d\d/].forEach(r=>{const x=m(r);if(x)c.push(x.toUpperCase())});
+ $('#chips').innerHTML=[...new Set(c)].map(x=>'<span class="chip">'+x.replace(/[<>&]/g,'')+'</span>').join('')})();
+/* download + auto start */
+const dl=$('#dl');let left=ls.g('auto',true)?5:0,iv;const P=2*Math.PI*10;$('#rp').style.strokeDasharray=P;
+function recent(){const r=ls.g('rec',[]).filter(x=>x.n!==N);r.unshift({n:N,s:SZ,t:Date.now()});ls.s('rec',r.slice(0,5))}
+function started(){recent();$('#bl').textContent='Download started ✓';$('#cd').textContent='Check your notifications / downloads folder.';toast('Download started');clearInterval(iv);$('#ca').style.display='none';$('#rp').style.strokeDashoffset=0}
+dl.addEventListener('click',()=>{clearInterval(iv);setTimeout(started,200)});
+function tick(){if(left<=0){clearInterval(iv);dl.click();return}
+ $('#cd').textContent='Auto-start in '+left+'s';$('#rp').style.strokeDashoffset=P*(1-left/5);left--}
+if(left){tick();iv=setInterval(tick,1000)}else{$('#ca').style.display='none';$('#rg').style.display='none'}
+$('#ca').onclick=()=>{clearInterval(iv);ls.s('auto',false);$('#cd').textContent='Auto-start off';$('#ca').style.display='none';$('#rg').style.display='none'};
+/* tools */
+$('#b1').onclick=()=>copy(S,'Download link copied');
+$('#b3').onclick=()=>navigator.share?navigator.share({title:N,url:PG}).catch(()=>{}):copy(PG,'Page link copied');
+$('#b2').onclick=()=>{const q=$('#qr');if(q.firstChild){q.innerHTML='';return}const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+ s.onload=()=>{q.innerHTML='<div style="background:#fff;padding:10px;border-radius:12px;display:inline-block;margin-top:12px"></div>';new QRCode(q.firstChild,{text:PG,width:170,height:170})};s.onerror=()=>q.textContent='QR unavailable';document.head.appendChild(s)};
+if(AND){const b=$('#b4');b.style.display='inline-flex';b.href='intent:'+S+'#Intent;package=idm.internet.download.manager;end'}
+const CM={wget:'wget -c "'+S+'" -O "'+N+'"',curl:'curl -L -C - -o "'+N+'" "'+S+'"',aria2c:'aria2c -x 16 -s 16 -c -o "'+N+'" "'+S+'"'};
+const cmd=$('#cmd');cmd.textContent=CM.wget;cmd.onclick=()=>copy(cmd.textContent,'Command copied');
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-c]').forEach(x=>x.classList.remove('on'));b.classList.add('on');cmd.textContent=CM[b.dataset.c]});
+/* eta */
+const m=SZ.match(/([\d.]+)\s*([KMGT]?)B/i),U={'':1,K:1e3,M:1e6,G:1e9,T:1e12};
+if(m){const by=parseFloat(m[1])*U[m[2].toUpperCase()],f=s=>s<60?Math.round(s)+' sec':s<3600?Math.round(s/60)+' min':(s/3600).toFixed(1)+' hr';
+ $('#eta').innerHTML=[[5,'Slow 4G / weak Wi-Fi'],[20,'Good 4G / Wi-Fi'],[50,'Fast Wi-Fi'],[100,'Fibre / 5G']].map(a=>'<tr><td>'+a[1]+' · '+a[0]+' Mbps</td><td>'+f(by*8/(a[0]*1e6))+'</td></tr>').join('');
+ const c=navigator.connection;if(c&&c.downlink)$('#net').textContent='Your connection ≈ '+c.downlink+' Mbps → about '+f(by*8/(c.downlink*1e6))}
+const rc=ls.g('rec',[]);if(rc.length){$('#rcw').style.display='block';$('#rc').innerHTML=rc.map(x=>'<div class="rc"><span>'+x.n.replace(/[<>&]/g,'')+'</span><span style="color:var(--m)">'+String(x.s).replace(/[<>&]/g,'')+'</span></div>').join('')}
+$('#rpt').href='https://t.me/dotxbrain?text='+encodeURIComponent('Download problem: '+N+'\n'+PG);
+</script></body></html>

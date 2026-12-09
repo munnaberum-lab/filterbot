@@ -1,986 +1,216 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <link rel="shortcut icon" href="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" type="image/x-icon">
-    <!-- RESPONSIVE VIEWPORT -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <title>{{file_name}} | DOTXBRAIN Stream</title>
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    
-    <style>
-        :root {
-            --primary: #a855f7;
-            --dark: #050505;
-            --ply-color-main: #a855f7;
-        }
-        
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
-        
-        body { 
-            font-family: 'Outfit', sans-serif; 
-            background: var(--dark); 
-            color: white; 
-            margin: 0;
-            padding: 0;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        /* PLYR PLAYER FIXES */
-        .plyr {
-            width: 100%;
-            height: auto;
-            aspect-ratio: 16/9;
-            max-height: 70vh;
-        }
-        
-        .plyr__video-wrapper {
-            position: relative;
-            width: 100%;
-            height: 100%;
-        }
-        
-        .plyr__video-wrapper video {
-            width: 100% !important;
-            height: 100% !important;
-            object-fit: contain;
-        }
-        
-        .plyr__control--overlaid {
-            background: var(--primary) !important;
-            border: 2px solid white;
-            box-shadow: 0 0 30px rgba(168,85,247,0.8);
-            width: 60px !important;
-            height: 60px !important;
-            padding: 0 !important;
-            display: flex !important;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-        }
-        
-        .plyr__control--overlaid svg {
-            width: 24px;
-            height: 24px;
-        }
-        
-        /* BETTER MOBILE CONTROLS */
-        .plyr__controls {
-            padding: 8px 10px !important;
-            min-height: 50px !important;
-            background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 100%) !important;
-        }
-        
-        .plyr__controls__item {
-            margin: 0 4px !important;
-        }
-        
-        /* Hide volume on mobile */
-        @media (max-width: 768px) {
-            .plyr__volume {
-                display: none !important;
-            }
-            
-            .plyr__control--overlaid {
-                width: 50px !important;
-                height: 50px !important;
-            }
-        }
-
-        /* NAVIGATION */
-        .glass-nav {
-            background: rgba(5, 5, 5, 0.98);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(168, 85, 247, 0.2);
-            padding: 0.75rem 1rem;
-            height: 60px;
-            min-height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        
-        .brand-text {
-            background: linear-gradient(to right, #fff, #a855f7);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            font-size: 1.25rem;
-            font-weight: 900;
-        }
-        
-        @media (max-width: 360px) {
-            .brand-text {
-                font-size: 1.1rem;
-            }
-        }
-
-        /* HAMBURGER MENU - 3 LINES */
-        .hamburger {
-            width: 28px;
-            height: 20px;
-            position: relative;
-            cursor: pointer;
-            margin-right: 12px;
-        }
-        
-        .hamburger span {
-            display: block;
-            position: absolute;
-            height: 3px;
-            width: 100%;
-            background: white;
-            border-radius: 3px;
-            transition: 0.3s;
-        }
-        
-        .hamburger span:nth-child(1) { top: 0; }
-        .hamburger span:nth-child(2) { top: 8px; width: 80%; }
-        .hamburger span:nth-child(3) { top: 16px; }
-        
-        .hamburger.active span:nth-child(1) {
-            transform: rotate(45deg);
-            top: 8px;
-        }
-        
-        .hamburger.active span:nth-child(2) {
-            opacity: 0;
-        }
-        
-        .hamburger.active span:nth-child(3) {
-            transform: rotate(-45deg);
-            top: 8px;
-        }
-
-        /* SIDEBAR - FIXED BACK ISSUE */
-        #sidebar {
-            position: fixed;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            max-width: 320px;
-            height: 100%;
-            background: rgba(15, 15, 20, 0.98);
-            backdrop-filter: blur(15px);
-            z-index: 1000;
-            transition: 0.4s ease;
-            border-right: 1px solid rgba(168,85,247,0.3);
-            box-shadow: 5px 0 30px rgba(0,0,0,0.8);
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-        
-        @media (max-width: 640px) {
-            #sidebar {
-                max-width: 280px;
-            }
-        }
-        
-        #sidebar.active { left: 0; }
-        
-        .overlay { 
-            position: fixed; 
-            inset: 0; 
-            background: rgba(0,0,0,0.7); 
-            z-index: 999; 
-            display: none;
-            backdrop-filter: blur(3px);
-        }
-        .overlay.active { display: block; }
-        
-        /* SIDEBAR CONTENT */
-        .sidebar-logo {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            border: 3px solid var(--primary);
-            box-shadow: 0 0 40px rgba(168,85,247,0.6);
-            margin: 0 auto 25px;
-            animation: pulse 3s infinite;
-            object-fit: cover;
-        }
-        
-        @media (max-width: 640px) {
-            .sidebar-logo {
-                width: 80px;
-                height: 80px;
-            }
-        }
-        
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
-        
-        .social-handles {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            margin: 30px 0;
-        }
-        
-        .social-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 14px 16px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 12px;
-            transition: all 0.3s;
-            border: 1px solid transparent;
-            text-decoration: none;
-            width: 100%;
-        }
-        
-        @media (max-width: 640px) {
-            .social-item {
-                padding: 12px;
-            }
-        }
-        
-        .social-item:hover {
-            background: rgba(168,85,247,0.15);
-            border-color: rgba(168,85,247,0.4);
-            transform: translateX(5px);
-        }
-        
-        .social-icon {
-            width: 45px;
-            height: 45px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            flex-shrink: 0;
-        }
-        
-        @media (max-width: 640px) {
-            .social-icon {
-                width: 40px;
-                height: 40px;
-                font-size: 18px;
-            }
-        }
-
-        /* APP CARDS - ORIGINAL ICONS */
-        .app-card {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 12px;
-            transition: all 0.3s;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-            padding: 1.25rem;
-            height: 100%;
-        }
-        
-        .app-card:hover {
-            transform: translateY(-3px);
-            background: rgba(168,85,247,0.1);
-            border-color: rgba(168,85,247,0.4);
-            box-shadow: 0 8px 20px rgba(168,85,247,0.2);
-        }
-        
-        .app-badge {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: var(--primary);
-            color: white;
-            font-size: 0.7rem;
-            padding: 3px 8px;
-            border-radius: 10px;
-            font-weight: bold;
-        }
-        
-        .app-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 12px;
-            font-size: 22px;
-            color: white;
-        }
-        
-        @media (max-width: 640px) {
-            .app-icon {
-                width: 45px;
-                height: 45px;
-                font-size: 20px;
-            }
-            
-            .app-card {
-                padding: 1rem;
-            }
-        }
-
-        /* PLAYER ICONS - ORIGINAL COLORS */
-        .vlc-icon {
-            background: linear-gradient(135deg, #ff8800, #ff5500);
-        }
-        
-        .mx-icon {
-            background: linear-gradient(135deg, #00c853, #00b248);
-        }
-        
-        .playit-icon {
-            background: linear-gradient(135deg, #2196f3, #1976d2);
-        }
-
-        /* ACTION BUTTONS */
-        .action-btn {
-            background: linear-gradient(135deg, var(--primary), #7c3aed);
-            border: none;
-            border-radius: 10px;
-            padding: 14px 20px;
-            font-weight: 600;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-size: 0.9rem;
-            width: 100%;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
-        @media (max-width: 640px) {
-            .action-btn {
-                padding: 12px 16px;
-                font-size: 0.85rem;
-            }
-        }
-        
-        @media (max-width: 360px) {
-            .action-btn {
-                padding: 10px 14px;
-                font-size: 0.8rem;
-            }
-        }
-        
-        .action-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 16px rgba(168,85,247,0.4);
-        }
-        
-        .share-btn {
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-        }
-
-        /* MAIN CONTENT */
-        main {
-            width: 100%;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 1rem;
-        }
-        
-        @media (max-width: 768px) {
-            main {
-                padding: 0.75rem;
-            }
-        }
-
-        /* VIDEO PLAYER CONTAINER */
-        .video-container {
-            position: relative;
-            width: 100%;
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid rgba(168,85,247,0.3);
-            background: black;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        
-        /* PLAYER WATERMARK */
-        .player-branding {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            opacity: 0.7;
-            pointer-events: none;
-            background: rgba(0,0,0,0.5);
-            padding: 4px 8px;
-            border-radius: 20px;
-            backdrop-filter: blur(5px);
-        }
-        
-        .player-branding img {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-        }
-        
-        .player-branding span {
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-
-        /* GRID SYSTEM */
-        .grid-responsive {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 1rem;
-        }
-        
-        @media (max-width: 640px) {
-            .grid-responsive {
-                grid-template-columns: 1fr;
-                gap: 0.75rem;
-            }
-        }
-
-        /* TOAST NOTIFICATION */
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%) translateY(100px);
-            background: rgba(0,0,0,0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(168,85,247,0.5);
-            border-radius: 10px;
-            padding: 12px 20px;
-            z-index: 10000;
-            opacity: 0;
-            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            max-width: 90%;
-            width: auto;
-            min-width: 250px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
-            text-align: center;
-        }
-        
-        .toast.show {
-            transform: translateX(-50%) translateY(0);
-            opacity: 1;
-        }
-        
-        /* LOADING SPINNER */
-        .plyr--loading .plyr__control--overlaid {
-            display: none !important;
-        }
-        
-        .plyr--loading::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(255,255,255,0.1);
-            border-top-color: var(--primary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            z-index: 10;
-        }
-        
-        @keyframes spin {
-            to { transform: translate(-50%, -50%) rotate(360deg); }
-        }
-        
-        /* FIX FOR IOS SAFARI */
-        @supports (-webkit-touch-callout: none) {
-            .plyr__video-wrapper {
-                height: 50vh !important;
-                min-height: 300px;
-            }
-        }
-        
-        /* PREMIUM BANNER */
-        .premium-banner {
-            background: linear-gradient(135deg, rgba(168,85,247,0.15) 0%, rgba(0,0,0,0.5) 100%);
-            border: 1px solid rgba(168,85,247,0.3);
-            border-radius: 12px;
-            padding: 1.5rem;
-            margin: 1.5rem 0;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        @media (max-width: 640px) {
-            .premium-banner {
-                padding: 1rem;
-                margin: 1rem 0;
-            }
-        }
-        
-        /* UTILITY CLASSES */
-        .text-truncate {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        
-        .flex-center {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .w-full {
-            width: 100%;
-        }
-        
-        .h-full {
-            height: 100%;
-        }
-    </style>
-</head>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07060c">
+<link rel="shortcut icon" href="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png">
+<meta property="og:title" content="{{file_name|e}} | DOTXBRAIN Stream">
+<meta property="og:image" content="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png">
+<title>{{file_name|e}} | DOTXBRAIN Stream</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--a:#a855f7;--b:#ec4899;--bg:#07060c;--g:rgba(255,255,255,.06);--l:rgba(255,255,255,.11);--t:#f4f1fb;--m:#a39fb5;--plyr-color-main:var(--a)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font:400 15px/1.5 Outfit,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.26;animation:fl 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:var(--a);top:-20vmax;left:-15vmax}
+.bg i:nth-child(2){background:var(--b);bottom:-25vmax;right:-15vmax;animation-delay:-8s}
+.bg i:nth-child(3){background:#22d3ee;width:30vmax;height:30vmax;top:40%;left:50%;opacity:.1;animation-delay:-14s}
+.bg:after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@keyframes fl{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.bg i{animation:none}}
+.c{background:var(--g);border:1px solid var(--l);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(7,6,12,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--l)}
+.br{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.06em;background:linear-gradient(90deg,#fff,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.br img{width:34px;height:34px;border-radius:50%;border:2px solid var(--a)}
+.hb{width:38px;height:38px;border:0;background:var(--g);border-radius:12px;color:var(--t);cursor:pointer;margin-right:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:14px;border:1px solid var(--l);background:var(--g);color:var(--t);font:600 13px Outfit,sans-serif;cursor:pointer;transition:.2s;white-space:nowrap;text-decoration:none}
+.btn:hover{transform:translateY(-2px);border-color:var(--a)}
+.btn.on,.pri{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent;box-shadow:0 8px 24px -8px var(--a)}
+main{max-width:980px;margin:0 auto;padding:16px 14px 40px;transition:max-width .3s}
+.th main{max-width:1500px}
+h1{font-size:clamp(17px,3.4vw,26px);line-height:1.25;margin:6px 0 10px;font-weight:800;word-break:break-word}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--a) 22%,transparent);border:1px solid color-mix(in srgb,var(--a) 45%,transparent)}
+.vc{position:relative;margin:14px 0;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px var(--a),0 0 0 1px var(--l)}
+.plyr{--plyr-control-radius:10px}
+.gz{position:absolute;inset:0 0 58px 0;z-index:2;touch-action:manipulation;user-select:none}
+.ind{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:4;padding:10px 18px;border-radius:99px;background:rgba(0,0,0,.6);font-weight:800;opacity:0;pointer-events:none;transition:.2s}
+.ind.s{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.sub{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);max-width:92%;z-index:3;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(14px,2.6vw,26px);text-shadow:0 2px 6px #000;background:rgba(0,0,0,.45);padding:2px 12px;border-radius:8px;display:none}
+.wm{position:absolute;top:10px;right:12px;z-index:3;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;opacity:.55;pointer-events:none}
+.wm img{width:20px;border-radius:50%}
+.au{position:absolute;inset:0 0 58px;z-index:1;display:none;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle,color-mix(in srgb,var(--a) 35%,#000),#000)}
+.au b{width:8px;height:30px;border-radius:4px;background:linear-gradient(var(--b),var(--a));animation:eq 1s ease-in-out infinite;animation-play-state:paused}
+.pl .au b{animation-play-state:running}
+.au b:nth-child(2n){animation-delay:-.4s}.au b:nth-child(3n){animation-delay:-.7s}.au b:nth-child(5n){animation-delay:-.2s}
+@keyframes eq{50%{height:110px}}
+.err{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:rgba(0,0,0,.85)}
+.bar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--m);margin:22px 0 10px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:14px}
+.info small{display:block;color:var(--m);font-size:11px}.info b{font-size:14px;word-break:break-all}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.app{padding:14px;text-align:center;cursor:pointer;transition:.2s;border:1px solid var(--l);background:var(--g);border-radius:18px;color:var(--t);font:600 13px Outfit}
+.app:hover{transform:translateY(-4px);border-color:var(--a)}
+.app i{display:flex;width:46px;height:46px;margin:0 auto 8px;border-radius:14px;align-items:center;justify-content:center;font-size:20px}
+.prem{margin-top:22px;padding:22px;text-align:center;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 25%,transparent),color-mix(in srgb,var(--b) 18%,transparent))}
+#sb{position:fixed;top:0;left:-340px;width:320px;max-width:86%;height:100%;z-index:60;padding:22px;background:rgba(12,10,20,.97);border-right:1px solid var(--l);transition:.35s;overflow:auto}
+#sb.on{left:0}
+.ov{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);display:none}
+.ov.on{display:block}
+.sl{display:flex;align-items:center;gap:12px;padding:12px;margin-top:10px;border-radius:14px;background:var(--g);border:1px solid var(--l);color:var(--t);text-decoration:none;font-weight:600}
+#md{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);padding:16px}
+#md.on{display:flex}
+#md .c{background:#120f1d;padding:20px;max-width:380px;width:100%;text-align:center}
+#qr{background:#fff;padding:10px;border-radius:12px;display:inline-block;margin:10px 0}
+#st{position:absolute;left:10px;top:10px;z-index:4;font:11px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.65);padding:6px 10px;border-radius:8px;display:none;white-space:pre}
+#tt{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);z-index:90;padding:11px 18px;border-radius:14px;background:#1b1530;border:1px solid var(--a);transition:.3s;font-size:13px;max-width:90%}
+#tt.s{transform:translate(-50%,0)}
+footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
+</style></head>
 <body>
-
-    <!-- Sidebar Overlay - FIXED BACK ISSUE -->
-    <div class="overlay" id="overlay"></div>
-
-    <!-- Sidebar -->
-    <div id="sidebar">
-        <div class="sidebar-content p-4 md:p-6">
-            <!-- Logo -->
-            <img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" class="sidebar-logo">
-            
-            <!-- Slogan -->
-            <div class="sidebar-slogan text-center mb-6">
-                <i class="fas fa-rocket text-purple-500 mr-2"></i> 
-                <span class="text-lg font-bold text-purple-400">STREAM WITHOUT LIMITS</span>
-            </div>
-            
-            <!-- Social Handles -->
-            <div class="social-handles">
-                <a href="https://t.me/dotxbrain_official" target="_blank" class="social-item">
-                    <div class="social-icon telegram-icon">
-                        <i class="fab fa-telegram-plane"></i>
-                    </div>
-                    <div class="flex-1">
-                        <div class="font-bold text-base">Telegram Channel</div>
-                        <div class="text-xs text-gray-300 mt-1">@dotxbrain_official</div>
-                    </div>
-                    <i class="fas fa-external-link-alt text-gray-400"></i>
-                </a>
-                
-                <a href="https://youtube.com/@dotxbrain" target="_blank" class="social-item">
-                    <div class="social-icon youtube-icon">
-                        <i class="fab fa-youtube"></i>
-                    </div>
-                    <div class="flex-1">
-                        <div class="font-bold text-base">YouTube Hub</div>
-                        <div class="text-xs text-gray-300 mt-1">@dotxbrain</div>
-                    </div>
-                    <i class="fas fa-external-link-alt text-gray-400"></i>
-                </a>
-            </div>
-            
-            <!-- Premium Info -->
-            <div class="p-4 rounded-xl bg-gradient-to-r from-purple-900/30 to-transparent border border-purple-500/30 mt-4">
-                <h4 class="font-bold text-white text-lg mb-2">DOTXBRAIN PREMIUM</h4>
-                <p class="text-sm text-gray-300 mb-4">Join VIP for exclusive content, ad-free streaming, and highest quality.</p>
-                <a href="https://t.me/dotxbrain_official" target="_blank" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 flex-center">
-                    <i class="fas fa-crown mr-2"></i>JOIN NOW
-                </a>
-            </div>
-        </div>
-        
-        <!-- Footer -->
-        <div class="p-4 text-center text-gray-500 border-t border-gray-800 mt-auto">
-            <div class="text-xs mb-2">v2.6.0 • Ultra Stream</div>
-            <div class="text-[10px] text-gray-600">Powered by DOTXBRAIN Servers</div>
-        </div>
-    </div>
-
-    <!-- Navigation -->
-    <nav class="glass-nav">
-        <div class="flex items-center">
-            <div class="hamburger" id="hamburger">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-            
-            <div class="flex items-center gap-2">
-                <img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" class="w-8 h-8 rounded-full border-2 border-purple-500">
-                <span class="brand-text">DOTXBRAIN</span>
-            </div>
-        </div>
-
-        <a href="https://t.me/dotxbrain_official" target="_blank" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-3 py-2 rounded-full font-bold text-sm shadow-lg transition duration-300 whitespace-nowrap">
-            <i class="fas fa-crown mr-1"></i> JOIN VIP
-        </a>
-    </nav>
-
-    <!-- Main Content -->
-    <main>
-        
-        <!-- Video Title -->
-        <div class="mb-4">
-            <h1 class="text-lg md:text-xl font-bold text-gray-100 mb-2 text-truncate">{{file_name}}</h1>
-            <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs text-purple-400 font-bold px-2 py-1 bg-purple-900/30 rounded">
-                    <i class="fas fa-bolt mr-1"></i> HIGH SPEED
-                </span>
-                <span class="text-xs text-green-400 font-bold px-2 py-1 bg-green-900/30 rounded flex items-center gap-1">
-                    <i class="fas fa-circle text-[8px]"></i> LIVE
-                </span>
-            </div>
-        </div>
-
-        <!-- Video Player -->
-        <div class="video-container">
-            <!-- Player Watermark -->
-            <div class="player-branding">
-                <img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png">
-                <span>DOTXBRAIN</span>
-            </div>
-            
-            <!-- Video Element -->
-            <video id="player" playsinline controls>
-                <source src="{{file_url}}" type="video/mp4">
-                Your browser does not support the video tag.
-            </video>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-col sm:flex-row gap-3 mb-6">
-            <button id="downloadBtn" class="action-btn">
-                <i class="fas fa-download"></i>
-                DOWNLOAD VIDEO
-            </button>
-            <button id="shareBtn" class="action-btn share-btn">
-                <i class="fas fa-share-alt"></i>
-                SHARE VIDEO
-            </button>
-        </div>
-
-        <!-- Open in App Section -->
-        <div class="mb-8">
-            <div class="flex items-center mb-4">
-                <h2 class="text-sm font-bold text-gray-300 uppercase tracking-widest flex items-center">
-                    <i class="fas fa-external-link-alt mr-2"></i> OPEN IN APP
-                </h2>
-                <div class="h-px bg-gradient-to-r from-purple-500/30 via-purple-500/30 to-transparent flex-1 ml-3"></div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <!-- VLC Player - ORIGINAL ICON -->
-                <div class="app-card" onclick="openVLC()">
-                    <div class="app-badge">FREE</div>
-                    <div class="app-icon vlc-icon">
-                        <i class="fas fa-play-circle"></i>
-                    </div>
-                    <h3 class="font-bold text-white text-base mb-1">VLC Player</h3>
-                    <p class="text-xs text-gray-400 mb-2">Universal Media Player</p>
-                    <div class="text-xs text-orange-400 font-medium">
-                        <i class="fas fa-star mr-1"></i> Best Quality
-                    </div>
-                </div>
-
-                <!-- MX Player - ORIGINAL ICON -->
-                <div class="app-card" onclick="openMXPlayer()">
-                    <div class="app-badge">FREE</div>
-                    <div class="app-icon mx-icon">
-                        <i class="fas fa-play"></i>
-                    </div>
-                    <h3 class="font-bold text-white text-base mb-1">MX Player</h3>
-                    <p class="text-xs text-gray-400 mb-2">Android Media Player</p>
-                    <div class="text-xs text-green-400 font-medium">
-                        <i class="fas fa-trophy mr-1"></i> Top Rated
-                    </div>
-                </div>
-
-                <!-- PlayIt - ORIGINAL ICON -->
-                <div class="app-card" onclick="openPlayIt()">
-                    <div class="app-badge">FREE</div>
-                    <div class="app-icon playit-icon">
-                        <i class="fas fa-bolt"></i>
-                    </div>
-                    <h3 class="font-bold text-white text-base mb-1">PlayIt</h3>
-                    <p class="text-xs text-gray-400 mb-2">Streaming Player</p>
-                    <div class="text-xs text-blue-400 font-medium">
-                        <i class="fas fa-bolt mr-1"></i> Fast Streaming
-                    </div>
-                </div>
-            </div>
-
-            <p class="text-xs text-gray-500 text-center mt-4 px-2">
-                <i class="fas fa-info-circle mr-1"></i>
-                Click any player to open video directly in that app.
-            </p>
-        </div>
-
-        <!-- Premium Banner -->
-        <div class="premium-banner text-center">
-            <h3 class="text-lg md:text-xl font-black text-white mb-3">DOTXBRAIN PREMIUM</h3>
-            <p class="text-sm text-gray-300 mb-4">Join the largest streaming community today. Get exclusive content and ad-free experience.</p>
-            <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                <a href="https://t.me/dotxbrain_official" target="_blank" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition duration-300">
-                    <i class="fab fa-telegram-plane mr-2"></i> Join Telegram
-                </a>
-                <a href="https://youtube.com/@dotxbrain" target="_blank" class="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition duration-300">
-                    <i class="fab fa-youtube mr-2"></i> Subscribe YouTube
-                </a>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="py-6 text-center text-gray-500 border-t border-gray-900">
-        <div class="flex flex-col items-center gap-2">
-            <div class="flex items-center gap-2">
-                <i class="fas fa-server text-purple-500"></i>
-                <span class="text-xs">Powered by DOTXBRAIN Servers</span>
-            </div>
-            <div class="text-xs">Ultra Fast Streaming • v2.6.0</div>
-        </div>
-    </footer>
-
-    <!-- Toast Notification -->
-    <div id="toast" class="toast">
-        <div class="flex items-center justify-center gap-3">
-            <i class="fas fa-check-circle text-green-400 text-lg"></i>
-            <div class="text-sm" id="toast-message">Operation completed</div>
-        </div>
-    </div>
-
-    <!-- Scripts -->
-    <script src="https://cdn.plyr.io/3.7.8/plyr.js"></script>
-    
-    <script>
-        // Configuration
-        const source = "{{file_url}}";
-        const fileName = "{{file_name}}";
-        let player;
-        
-        // Initialize Plyr Player
-        function initPlayer() {
-            const video = document.getElementById('player');
-            
-            // Initialize Plyr with mobile-friendly settings
-            player = new Plyr('#player', {
-                controls: [
-                    'play-large',
-                    'play',
-                    'progress',
-                    'current-time',
-                    'mute',
-                    'settings',
-                    'fullscreen'
-                ],
-                settings: ['quality', 'speed'],
-                speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
-                keyboard: { focused: true, global: true },
-                tooltips: { controls: true, seek: true },
-                debug: false,
-                fullscreen: { enabled: true, fallback: true, iosNative: true },
-                ratio: '16:9',
-                autoplay: false,
-                clickToPlay: true,
-                disableContextMenu: false,
-                hideControls: true,
-                resetOnEnd: false,
-                seekTime: 10
-            });
-            
-            // Set source
-            video.src = source;
-            
-            // Handle errors
-            player.on('error', function(event) {
-                console.error('Player error:', event.detail);
-                showToast('Playback error. Try downloading instead.', 'error');
-            });
-        }
-
-        // FIXED: Sidebar Functions - Now properly closes on overlay click
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('overlay');
-            const hamburger = document.getElementById('hamburger');
-            
-            sidebar.classList.toggle('active');
-            overlay.classList.toggle('active');
-            hamburger.classList.toggle('active');
-            
-            // Prevent body scroll when sidebar is open
-            if (sidebar.classList.contains('active')) {
-                document.body.style.overflow = 'hidden';
-            } else {
-                document.body.style.overflow = 'auto';
-            }
-        }
-
-        // Toast Notification
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toast-message');
-            const icon = toast.querySelector('i');
-            
-            toastMessage.textContent = message;
-            
-            // Set icon based on type
-            if (type === 'error') {
-                icon.className = 'fas fa-exclamation-circle text-red-400 text-lg';
-            } else if (type === 'warning') {
-                icon.className = 'fas fa-exclamation-triangle text-yellow-400 text-lg';
-            } else if (type === 'info') {
-                icon.className = 'fas fa-info-circle text-blue-400 text-lg';
-            } else {
-                icon.className = 'fas fa-check-circle text-green-400 text-lg';
-            }
-            
-            toast.classList.add('show');
-            
-            setTimeout(() => {
-                toast.classList.remove('show');
-            }, 3000);
-        }
-
-        // Download Function
-        document.getElementById('downloadBtn').addEventListener('click', function() {
-            const a = document.createElement('a');
-            a.href = source;
-            a.download = fileName || 'dotxbrain-stream.mp4';
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            
-            showToast('Download started. The video will be saved to your device.');
-        });
-
-        // Share Function
-        document.getElementById('shareBtn').addEventListener('click', async function() {
-            const shareData = {
-                title: fileName || 'DOTXBRAIN Stream',
-                text: `Watch "${fileName}" on DOTXBRAIN Streaming Platform`,
-                url: window.location.href
-            };
-            
-            try {
-                if (navigator.share) {
-                    await navigator.share(shareData);
-                    showToast('Video shared successfully!');
-                } else {
-                    await navigator.clipboard.writeText(window.location.href);
-                    showToast('Link copied to clipboard!');
-                }
-            } catch (err) {
-                console.error('Share error:', err);
-                showToast('Failed to share. Please copy the URL manually.', 'error');
-            }
-        });
-
-        // Open VLC Player
-        function openVLC() {
-            const vlcUrl = `vlc://${source}`;
-            const playStoreUrl = 'https://play.google.com/store/apps/details?id=org.videolan.vlc';
-            
-            window.location.href = vlcUrl;
-            
-            setTimeout(() => {
-                if (document.hasFocus()) {
-                    window.open(playStoreUrl, '_blank');
-                }
-            }, 500);
-        }
-
-        // Open MX Player
-        function openMXPlayer() {
-            const mxIntent = `intent:${source}#Intent;package=com.mxtech.videoplayer.ad;S.title=${encodeURIComponent(fileName)};type=video/*;end`;
-            const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.mxtech.videoplayer.ad';
-            
-            window.location.href = mxIntent;
-            
-            setTimeout(() => {
-                if (document.hasFocus()) {
-                    window.open(playStoreUrl, '_blank');
-                }
-            }, 500);
-        }
-
-        // Open PlayIt
-        function openPlayIt() {
-            const playitUrl = `playit://playerv2/video?url=${encodeURIComponent(source)}&title=${encodeURIComponent(fileName)}`;
-            const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.playit.gg';
-            
-            window.location.href = playitUrl;
-            
-            setTimeout(() => {
-                if (document.hasFocus()) {
-                    window.open(playStoreUrl, '_blank');
-                }
-            }, 500);
-        }
-
-        // Initialize everything when page loads
-        window.addEventListener('DOMContentLoaded', () => {
-            initPlayer();
-            
-            // Setup sidebar event listeners - FIXED
-            const hamburger = document.getElementById('hamburger');
-            const overlay = document.getElementById('overlay');
-            
-            hamburger.addEventListener('click', toggleSidebar);
-            overlay.addEventListener('click', toggleSidebar);
-            
-            // Close sidebar when clicking on any link inside it
-            document.querySelectorAll('#sidebar a').forEach(link => {
-                link.addEventListener('click', () => {
-                    toggleSidebar();
-                });
-            });
-            
-            // Close sidebar on escape key
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    const sidebar = document.getElementById('sidebar');
-                    if (sidebar.classList.contains('active')) {
-                        toggleSidebar();
-                    }
-                }
-            });
-            
-            // Show welcome message
-            setTimeout(() => {
-                showToast('Welcome to DOTXBRAIN Streaming!', 'info');
-            }, 1000);
-        });
-
-        // Handle page visibility for better buffering
-        document.addEventListener('visibilitychange', function() {
-            if (document.hidden) {
-                if (player && player.playing) {
-                    player.pause();
-                }
-            }
-        });
-    </script>
-</body>
-</html>
-
+<div class="bg"><i></i><i></i><i></i></div>
+<div class="ov" id="ov"></div>
+<aside id="sb">
+ <div style="text-align:center"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" width="96" style="border-radius:50%;border:3px solid var(--a)"><h3 class="br" style="justify-content:center;margin:10px 0 2px">DOTXBRAIN</h3><small style="color:var(--m)">Stream without limits</small></div>
+ <a class="sl" href="https://t.me/dotxbrain_official" target="_blank"><i class="fab fa-telegram" style="color:#38bdf8"></i>Telegram Channel</a>
+ <a class="sl" href="https://youtube.com/@dotxbrain" target="_blank"><i class="fab fa-youtube" style="color:#f43f5e"></i>YouTube</a>
+ <a class="sl" href="https://www.instagram.com/dotxbrain" target="_blank"><i class="fab fa-instagram" style="color:#ec4899"></i>Instagram</a>
+ <a class="sl" href="https://t.me/dotxbrain" target="_blank"><i class="fas fa-headset" style="color:#34d399"></i>Support / Request</a>
+ <a class="btn pri" style="width:100%;justify-content:center;margin-top:16px" href="https://t.me/dotxbrain_official" target="_blank"><i class="fas fa-crown"></i>JOIN VIP</a>
+ <p style="text-align:center;color:var(--m);font-size:11px;margin-top:20px">v3.0 • Ultra Stream</p>
+</aside>
+<nav>
+ <div style="display:flex;align-items:center"><button class="hb" id="hb" aria-label="Menu"><i class="fas fa-bars"></i></button><div class="br"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" alt="">DOTXBRAIN</div></div>
+ <div style="display:flex;gap:8px"><button class="btn" id="ac" title="Change theme"><i class="fas fa-palette"></i></button><a class="btn pri" href="https://t.me/dotxbrain_official" target="_blank"><i class="fas fa-crown"></i>VIP</a></div>
+</nav>
+<main>
+ <div class="chips" id="chips"></div>
+ <h1>{{file_name|e}}</h1>
+ <div class="vc" id="vc">
+  <video id="v" playsinline controls preload="metadata"><source src="{{file_url|e}}" type="video/mp4"></video>
+ </div>
+ <div class="bar">
+  <a class="btn pri" id="dl" href="{{file_url|e}}" download><i class="fas fa-download"></i>Download</a>
+  <button class="btn" id="bs"><i class="fas fa-share-nodes"></i>Share / QR</button>
+  <button class="btn" id="bt"><i class="fas fa-expand"></i>Theatre</button>
+  <button class="btn" id="bl"><i class="fas fa-repeat"></i>Loop</button>
+  <button class="btn" id="bab"><i class="fas fa-arrows-left-right"></i>A-B</button>
+  <button class="btn" id="bz"><i class="fas fa-moon"></i>Sleep</button>
+  <button class="btn" id="bsu"><i class="fas fa-closed-captioning"></i>Subtitles</button>
+  <button class="btn" id="bm" style="display:none"><i class="fas fa-minus"></i>Sub 0.5s</button>
+  <button class="btn" id="bp" style="display:none"><i class="fas fa-plus"></i>Sub 0.5s</button>
+  <button class="btn" id="bsh"><i class="fas fa-camera"></i>Snapshot</button>
+  <button class="btn" id="bf"><i class="fas fa-crop-simple"></i>Fit</button>
+  <button class="btn" id="bi"><i class="fas fa-chart-simple"></i>Stats</button>
+  <input type="file" id="sf" accept=".srt,.vtt" hidden>
+ </div>
+ <div class="c info">
+  <div><small>Size</small><b>{{file_size|e}}</b></div><div><small>Format</small><b id="ft">-</b></div>
+  <div><small>Network</small><b id="nw">-</b></div><div><small>File ID</small><b>{{file_unique_id|e}}</b></div>
+ </div>
+ <h2>Open in app</h2><div class="apps" id="apps"></div>
+ <div class="c prem"><h3 style="margin:0 0 6px;font-weight:800">DOTXBRAIN PREMIUM</h3><p style="color:var(--m);margin:0 0 14px;font-size:14px">Exclusive content, ad-free streaming and highest quality.</p>
+  <a class="btn pri" href="https://t.me/dotxbrain_official" target="_blank"><i class="fab fa-telegram"></i>Join Telegram</a>
+  <a class="btn" href="https://youtube.com/@dotxbrain" target="_blank"><i class="fab fa-youtube"></i>Subscribe</a></div>
+ <p style="text-align:center;margin-top:18px"><a class="btn" id="rp" target="_blank"><i class="fas fa-flag"></i>Report broken link</a></p>
+</main>
+<footer>&copy; <span id="yr"></span> DOTXBRAIN • Shortcuts: T theatre · S snapshot · I stats · Space play · F fullscreen · hold screen = 2×</footer>
+<div id="md"><div class="c"><h3 style="margin:0">Watch on another device</h3><div id="qr"></div>
+ <div style="display:grid;gap:8px"><button class="btn" id="c1"><i class="fas fa-link"></i>Copy stream link</button><button class="btn" id="c2"><i class="fas fa-copy"></i>Copy page link</button><button class="btn" id="c3"><i class="fas fa-terminal"></i>Copy wget command</button>
+ <a class="btn" id="wa" target="_blank"><i class="fab fa-whatsapp"></i>WhatsApp</a><a class="btn" id="tg" target="_blank"><i class="fab fa-telegram"></i>Telegram</a><button class="btn" id="mc">Close</button></div></div></div>
+<div id="tt"></div>
+<script src="https://cdn.plyr.io/3.7.8/plyr.js"></script>
+<script>
+const S={{file_url|tojson}},N={{file_name|tojson}},ID={{file_unique_id|tojson}},PG=location.href;
+const $=s=>document.querySelector(s),v=$('#v');
+const ls={g:(k,d)=>{try{const x=localStorage.getItem('dx:'+k);return x===null?d:JSON.parse(x)}catch(e){return d}},s:(k,x)=>{try{localStorage.setItem('dx:'+k,JSON.stringify(x))}catch(e){}}};
+const UA=navigator.userAgent,AND=/Android/i.test(UA),IOS=/iPhone|iPad|iPod/i.test(UA);
+const ext=(N.split('.').pop()||'').toLowerCase(),AUD=['mp3','m4a','aac','flac','wav','ogg','opus','wma'].includes(ext);
+let tm;function toast(m){const t=$('#tt');t.textContent=m;t.classList.add('s');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('s'),2600)}
+const copy=(x,m)=>navigator.clipboard.writeText(x).then(()=>toast(m||'Copied!')).catch(()=>toast('Copy failed'));
+/* theme */
+const TH=[['#a855f7','#ec4899'],['#22d3ee','#3b82f6'],['#34d399','#a3e635'],['#fb923c','#f43f5e'],['#fb7185','#a855f7']];let ti=ls.g('th',0);
+function theme(){const r=document.documentElement.style;r.setProperty('--a',TH[ti][0]);r.setProperty('--b',TH[ti][1])}theme();
+$('#ac').onclick=()=>{ti=(ti+1)%TH.length;ls.s('th',ti);theme()};
+/* sidebar */
+const sb=()=>{$('#sb').classList.toggle('on');$('#ov').classList.toggle('on')};$('#hb').onclick=sb;$('#ov').onclick=sb;
+$('#yr').textContent=new Date().getFullYear();$('#ft').textContent=(ext||'file').toUpperCase();
+/* chips */
+(()=>{const c=[],m=(r)=>(N.match(r)||[])[0];
+ const s=N.match(/S(\d{1,2})\s?E(\d{1,3})/i);if(s)c.push('S'+s[1]+' · E'+s[2]);
+ [/2160p|4k/i,/1440p/i,/1080p/i,/720p/i,/480p/i,/360p/i,/x265|hevc/i,/x264|h\.?264/i,/av1/i,/web-?dl|webrip|blu-?ray|brrip|hdrip|hdtv|dvdrip|hdcam/i,/dual[ ._-]audio|multi/i,/hindi|english|tamil|telugu|malayalam|kannada|bengali|punjabi|korean|japanese|arabic/i,/10bit/i,/(19|20)\d\d/].forEach(r=>{const x=m(r);if(x)c.push(x.toUpperCase())});
+ $('#chips').innerHTML=[...new Set(c)].map(x=>'<span class="chip">'+x.replace(/[<>&]/g,'')+'</span>').join('')})();
+const cn=navigator.connection;$('#nw').textContent=cn?((cn.effectiveType||'').toUpperCase()+(cn.downlink?' · '+cn.downlink+' Mbps':'')):(navigator.onLine?'Online':'Offline');
+/* player */
+const player=new Plyr(v,{controls:['play-large','rewind','play','fast-forward','progress','current-time','duration','mute','volume','settings','pip','airplay','fullscreen'],settings:['speed','loop'],speed:{selected:ls.g('rate',1),options:[.5,.75,1,1.25,1.5,1.75,2]},seekTime:10,clickToPlay:false,keyboard:{focused:true,global:true},ratio:'16:9',tooltips:{controls:true,seek:true},fullscreen:{enabled:true,fallback:true,iosNative:true}});
+player.volume=ls.g('vol',1);const box=player.elements.container;
+box.insertAdjacentHTML('beforeend','<div class="gz" id="gz"></div><div class="ind" id="ind"></div><div class="sub" id="sub"></div><div class="wm"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" alt="">DOTXBRAIN</div><div id="st"></div><div class="au" id="au">'+'<b></b>'.repeat(18)+'</div><div class="err" id="er"><i class="fas fa-triangle-exclamation" style="font-size:34px;color:var(--b)"></i><div id="em"></div><div><button class="btn pri" id="rt"><i class="fas fa-rotate"></i>Retry</button> <a class="btn" href="'+S+'" download><i class="fas fa-download"></i>Download</a></div></div>');
+if(AUD)$('#au').style.display='flex';
+const gz=$('#gz'),ind=$('#ind');let it;function say(x){ind.textContent=x;ind.classList.add('s');clearTimeout(it);it=setTimeout(()=>ind.classList.remove('s'),650)}
+let last=0,one,hold,held=false;
+gz.addEventListener('pointerdown',()=>{held=false;hold=setTimeout(()=>{held=true;v.playbackRate=2;ind.textContent='2× ⚡';ind.classList.add('s')},500)});
+const rel=()=>{clearTimeout(hold);if(held){v.playbackRate=ls.g('rate',1);ind.classList.remove('s')}};
+gz.addEventListener('pointercancel',rel);gz.addEventListener('pointerleave',rel);
+gz.addEventListener('pointerup',e=>{rel();if(held)return;const r=gz.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,n=Date.now();
+ if(n-last<300){clearTimeout(one);if(x<.35){player.rewind(10);say('⏪ 10s')}else if(x>.65){player.forward(10);say('10s ⏩')}else player.fullscreen.toggle()}
+ else one=setTimeout(()=>player.togglePlay(),300);last=n});
+player.on('ratechange',()=>{if(!held)ls.s('rate',v.playbackRate)});player.on('volumechange',()=>ls.s('vol',player.volume));
+/* resume */
+v.addEventListener('loadedmetadata',()=>{const t=ls.g('t:'+ID,0);if(t>10&&t<v.duration-30){v.currentTime=t;toast('Resumed from '+new Date(t*1e3).toISOString().substr(t>3600?11:14,t>3600?8:5))}});
+let sv=0;v.addEventListener('timeupdate',()=>{const n=Date.now();if(n-sv>4000){sv=n;ls.s('t:'+ID,v.currentTime)}
+ if(B!=null&&v.currentTime>=B)v.currentTime=A;subShow()});
+/* wake lock + media session */
+let wl;player.on('playing',()=>{box.classList.add('pl');try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(x=>wl=x).catch(()=>{})}catch(e){}});
+player.on('pause',()=>{box.classList.remove('pl');try{wl&&wl.release()}catch(e){}});
+if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:N,artist:'DOTXBRAIN',artwork:[{src:'https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png',sizes:'512x512',type:'image/png'}]});
+ [['play',()=>v.play()],['pause',()=>v.pause()],['seekbackward',()=>player.rewind(10)],['seekforward',()=>player.forward(10)]].forEach(a=>{try{navigator.mediaSession.setActionHandler(a[0],a[1])}catch(e){}})}
+/* errors */
+v.addEventListener('error',()=>{const c=v.error&&v.error.code;$('#em').innerHTML=c===4?'Your browser can\'t play this format (MKV/HEVC/AC3).<br>Open it in VLC or MX Player below.':'Playback error. Check your connection and retry.';$('#er').style.display='flex'});
+$('#rt').onclick=()=>{$('#er').style.display='none';const t=v.currentTime;v.load();v.currentTime=t;v.play().catch(()=>{})};
+/* tools */
+$('#bt').onclick=function(){document.body.classList.toggle('th');this.classList.toggle('on')};
+$('#bl').onclick=function(){v.loop=!v.loop;this.classList.toggle('on',v.loop);toast(v.loop?'Loop on':'Loop off')};
+let A=0,B=null,ap=0;$('#bab').onclick=function(){if(ap==0){A=v.currentTime;ap=1;toast('Point A set')}else if(ap==1){B=v.currentTime;if(B<=A){B=null;ap=0;return toast('B must be after A')}ap=2;this.classList.add('on');toast('Looping A-B')}else{B=null;ap=0;this.classList.remove('on');toast('A-B cleared')}};
+let sl=0,st;$('#bz').onclick=function(){sl=[0,15,30,60][([0,15,30,60].indexOf(sl)+1)%4];clearTimeout(st);this.classList.toggle('on',sl>0);this.lastChild.textContent=sl?sl+' min':'Sleep';if(sl){st=setTimeout(()=>{v.pause();toast('Sleep timer: paused');sl=0;this.classList.remove('on');this.lastChild.textContent='Sleep'},sl*6e4);toast('Pausing in '+sl+' min')}else toast('Sleep off')};
+$('#bsh').onclick=()=>{try{const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='dotxbrain-snapshot.png';a.click();toast('Snapshot saved')})}catch(e){toast('Snapshot not allowed for this video')}};
+const FT=['contain','cover','fill'];let fi=0;$('#bf').onclick=()=>{fi=(fi+1)%3;v.style.objectFit=FT[fi];toast('Fit: '+FT[fi])};
+let sh=0;const stt=$('#st');$('#bi').onclick=function(){sh=!sh;stt.style.display=sh?'block':'none';this.classList.toggle('on',sh)};
+setInterval(()=>{if(!sh)return;const q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():{};const b=v.buffered.length?v.buffered.end(v.buffered.length-1):0;stt.textContent='Res   '+v.videoWidth+'×'+v.videoHeight+'\nBuf   '+Math.round(b-v.currentTime)+'s ahead\nSpeed '+v.playbackRate+'×\nDrop  '+(q.droppedVideoFrames||0)+' frames'},1000);
+/* subtitles */
+let cues=[],off=0;const sub=$('#sub');
+function parse(t){const o=[];t.replace(/\r/g,'').replace(/^\uFEFF/,'').split(/\n\n+/).forEach(b=>{const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)return;const m=l[i].match(/(?:(\d+):)?(\d+):(\d+)[.,](\d+)\s*-->\s*(?:(\d+):)?(\d+):(\d+)[.,](\d+)/);if(!m)return;const f=(h,mi,s,ms)=>(+h||0)*3600+ +mi*60+ +s+ +('0.'+ms);o.push({s:f(m[1],m[2],m[3],m[4]),e:f(m[5],m[6],m[7],m[8]),t:l.slice(i+1).join('<br>').replace(/<(?!br>)[^>]*>/g,'')})});return o}
+function subShow(){if(!cues.length)return;const t=v.currentTime-off,c=cues.find(c=>t>=c.s&&t<=c.e);sub.innerHTML=c?c.t:'';sub.style.display=c?'block':'none'}
+$('#bsu').onclick=()=>$('#sf').click();
+$('#sf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{cues=parse(t);off=0;$('#bm').style.display=$('#bp').style.display='inline-flex';$('#bsu').classList.add('on');toast(cues.length?cues.length+' subtitle lines loaded':'Could not read subtitles')})};
+$('#bm').onclick=()=>{off-=.5;toast('Subtitles '+off.toFixed(1)+'s')};$('#bp').onclick=()=>{off+=.5;toast('Subtitles +'+off.toFixed(1)+'s')};
+/* share */
+$('#bs').onclick=()=>{$('#md').classList.add('on');const q=$('#qr');if(!q.firstChild){const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=()=>new QRCode(q,{text:PG,width:170,height:170});s.onerror=()=>q.textContent='QR unavailable';document.head.appendChild(s)}
+ if(navigator.share&&/Mobi/i.test(UA)){}};
+$('#mc').onclick=()=>$('#md').classList.remove('on');$('#md').onclick=e=>{if(e.target.id=='md')$('#md').classList.remove('on')};
+$('#c1').onclick=()=>copy(S,'Stream link copied');$('#c2').onclick=()=>copy(PG,'Page link copied');$('#c3').onclick=()=>copy('wget -c "'+S+'" -O "'+N+'"','wget command copied');
+$('#wa').href='https://wa.me/?text='+encodeURIComponent(N+'\n'+PG);$('#tg').href='https://t.me/share/url?url='+encodeURIComponent(PG)+'&text='+encodeURIComponent(N);
+$('#rp').href='https://t.me/dotxbrain?text='+encodeURIComponent('Broken link: '+N+'\n'+PG);
+$('#dl').addEventListener('click',()=>toast('Download started'));
+/* open in app */
+function launch(u,store){location.href=u;if(store)setTimeout(()=>{if(!document.hidden)window.open(store,'_blank')},900)}
+const ttl=encodeURIComponent(N),PS='https://play.google.com/store/apps/details?id=';
+const AP=AND?[['VLC','fa-play-circle','#f97316',()=>launch('intent:'+S+'#Intent;package=org.videolan.vlc;type=video/*;S.title='+ttl+';end',PS+'org.videolan.vlc')],
+ ['MX Player','fa-play','#3b82f6',()=>launch('intent:'+S+'#Intent;package=com.mxtech.videoplayer.ad;type=video/*;S.title='+ttl+';end',PS+'com.mxtech.videoplayer.ad')],
+ ['PlayIt','fa-bolt','#22d3ee',()=>launch('playit://playerv2/video?url='+encodeURIComponent(S)+'&title='+ttl,PS+'com.playit.gg')],
+ ['1DM / ADM','fa-download','#34d399',()=>launch('intent:'+S+'#Intent;package=idm.internet.download.manager;end',PS+'idm.internet.download.manager')]]
+:IOS?[['VLC','fa-play-circle','#f97316',()=>launch('vlc-x-callback://x-callback-url/stream?url='+encodeURIComponent(S),'https://apps.apple.com/app/id650377962')],
+ ['Infuse','fa-film','#fb923c',()=>launch('infuse://x-callback-url/play?url='+encodeURIComponent(S),'https://apps.apple.com/app/id1136220934')],
+ ['nPlayer','fa-circle-play','#a78bfa',()=>launch('nplayer-'+S,'https://apps.apple.com/app/id1116905928')]]
+:[['VLC','fa-play-circle','#f97316',()=>{copy(S,'Link copied: VLC → Media → Open Network Stream')}],
+ ['PotPlayer','fa-play','#3b82f6',()=>launch('potplayer://'+S)],
+ ['Copy link','fa-link','#34d399',()=>copy(S,'Stream link copied')]];
+$('#apps').innerHTML=AP.map((a,i)=>'<button class="app" data-i="'+i+'"><i class="fas '+a[1]+'" style="background:'+a[2]+'33;color:'+a[2]+'"></i>'+a[0]+'</button>').join('');
+document.querySelectorAll('.app').forEach(b=>b.onclick=()=>AP[b.dataset.i][3]());
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='t')$('#bt').click();else if(k==='s')$('#bsh').click();else if(k==='i')$('#bi').click();else if(e.key==='Escape'){$('#md').classList.remove('on');if($('#sb').classList.contains('on'))sb()}});
+</script></body></html>
