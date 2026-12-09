@@ -1,5 +1,4 @@
-
-pyrofork==2.3.45
+kurigram
 tgcrypto
 requests
 bs4
@@ -13,7 +12,7 @@ jinja2
 apscheduler
 pyshorteners
 colorama
-numpy
+NumPy
 wheel
 ujson
 wget
@@ -40,6 +39,6 @@ dnspython==2.3.0
 ffmpeg-python>=0.2.0
 openai==0.25.0
 git+https://github.com/Joelkb/cinemagoer
-aiogram==3.25.0
+aiogram==3.13.1
 cryptography==43.0.3
 certifi
