@@ -100,6 +100,14 @@ footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
 .bar .btn i{font-size:16px}
 .bar #dl{grid-column:span 2;flex-direction:row;gap:8px;font-size:14px}
 @media(max-width:820px),(pointer:coarse){.plyr--video .plyr__controls{background:linear-gradient(#0000,#000000d9)}}
+
+/* ---- tools menu that lives INSIDE the player (works in fullscreen) ---- */
+.tools{position:absolute;right:10px;bottom:92px;z-index:6;display:none;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;width:min(300px,calc(100% - 20px));border-radius:16px;background:rgba(15,12,26,.94);border:1px solid var(--l);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.tools.on{display:grid}
+.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 2px;border-radius:12px;border:1px solid var(--l);background:var(--g);color:var(--t);font:600 11px Outfit,sans-serif;cursor:pointer;white-space:nowrap}
+.tools button i{font-size:15px}
+.tools button.on{background:linear-gradient(135deg,var(--a),var(--b));border-color:transparent}
+.plyr #tt{bottom:100px}
 </style></head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
@@ -217,6 +225,27 @@ player.on('pause',()=>{box.classList.remove('pl');try{wl&&wl.release()}catch(e){
 if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:N,artist:'DOTXBRAIN',artwork:[{src:'https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png',sizes:'512x512',type:'image/png'}]});
  [['play',()=>v.play()],['pause',()=>v.pause()],['seekbackward',()=>player.rewind(10)],['seekforward',()=>player.forward(10)]].forEach(a=>{try{navigator.mediaSession.setActionHandler(a[0],a[1])}catch(e){}})}
 
+
+/* tools menu inside the player: mirrors the page buttons so they work in fullscreen too */
+(()=>{box.insertAdjacentHTML('beforeend','<div class="tools" id="tl">'+
+ [['bl','fa-repeat','Loop'],['bab','fa-arrows-left-right','A-B'],['bz','fa-moon','Sleep'],['bsu','fa-closed-captioning','Subtitles'],['bm','fa-minus','Sub 0.5s'],['bp','fa-plus','Sub 0.5s'],['bsh','fa-camera','Snapshot'],['bf','fa-crop-simple','Fit'],['bi','fa-chart-simple','Stats']]
+ .map(a=>'<button type="button" data-o="'+a[0]+'"><i class="fas '+a[1]+'"></i><span>'+a[2]+'</span></button>').join('')+'</div>');
+ const tl=$('#tl');
+ const sync=()=>tl.querySelectorAll('button').forEach(b=>{const o=document.getElementById(b.dataset.o);if(!o)return;
+  b.classList.toggle('on',o.classList.contains('on'));b.style.display=o.style.display==='none'?'none':'';
+  if(b.dataset.o==='bz')b.querySelector('span').textContent=o.textContent.trim()});
+ tl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=document.getElementById(b.dataset.o);if(o)o.click();setTimeout(sync,80)});
+ const mk=()=>{const c=player.elements.controls;if(!c||c.querySelector('[data-tools]'))return;
+  const b=document.createElement('button');b.type='button';b.className='plyr__control';b.setAttribute('data-tools','');b.setAttribute('aria-label','Tools');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  const m=c.querySelector('.plyr__menu');m?c.insertBefore(b,m):c.appendChild(b);
+  b.addEventListener('click',e=>{e.stopPropagation();sync();tl.classList.toggle('on')})};
+ mk();player.on('ready',mk);
+ gz.addEventListener('pointerdown',()=>tl.classList.remove('on'));
+ /* toasts must live inside the fullscreen element or they're invisible */
+ player.on('enterfullscreen',()=>box.appendChild($('#tt')));
+ player.on('exitfullscreen',()=>document.body.appendChild($('#tt')));
+})();
 /* audio support hint: filename check + real detection after playback starts */
 (()=>{const an=$('#an');const show=()=>{an.style.display='block'};
  $('#ao').onclick=()=>{const a=$('#apps');a&&a.scrollIntoView({behavior:'smooth',block:'center'})};
