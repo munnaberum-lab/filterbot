@@ -64,6 +64,10 @@ class ByteStreamer:
         This is required for getting the bytes from Telegram servers.
         """
 
+        # Newer Kurigram builds and manages (and caches) media sessions itself.
+        if hasattr(client, "get_session"):
+            return await client.get_session(file_id.dc_id, is_media=True)
+
         media_session = client.media_sessions.get(file_id.dc_id, None)
 
         if media_session is None:
@@ -187,9 +191,10 @@ class ByteStreamer:
                 last_err = None
                 for attempt in range(4):
                     try:
-                        return await media_session.send(
-                            raw.functions.upload.GetFile(location=location, offset=off, limit=chunk_size)
-                        )
+                        req = raw.functions.upload.GetFile(location=location, offset=off, limit=chunk_size)
+                        if hasattr(media_session, "invoke"):
+                            return await media_session.invoke(req)
+                        return await media_session.send(req)
                     except FloodWait as e:
                         last_err = e
                         await asyncio.sleep(min(getattr(e, "value", 2) or 2, 10))
