@@ -7,7 +7,7 @@ from TechVJ.bot import work_loads
 from pyrogram import Client, utils, raw
 from TechVJ.util.file_properties import get_file_ids
 from pyrogram.session import Session, Auth
-from pyrogram.errors import AuthBytesInvalid
+from pyrogram.errors import AuthBytesInvalid, FloodWait
 from TechVJ.server.exceptions import FIleNotFound
 from pyrogram.file_id import FileId, FileType, ThumbnailSource
 
@@ -169,58 +169,66 @@ class ByteStreamer:
         last_part_cut: int,
         part_count: int,
         chunk_size: int,
-    ) -> Union[str, None]:
+    ):
         """
-        Custom generator that yields the bytes of the media file.
-        Modded from <https://github.com/eyaadh/megadlbot_oss/blob/master/mega/telegram/utils/custom_download.py#L20>
-        Thanks to Eyaadh <https://github.com/eyaadh>
+        Yields the bytes of the media file from Telegram.
+        - retries a failed chunk (timeouts / flood wait / network hiccups)
+        - prefetches the next chunk while the current one is being sent (faster)
+        - raises on real failure so the caller can report it (no silent truncation)
         """
         client = self.client
         work_loads[index] += 1
-        logging.debug(f"Starting to yielding file with client {index}.")
-        media_session = await self.generate_media_session(client, file_id)
-
-        current_part = 1
-        location = await self.get_location(file_id)
-
+        task = None
         try:
-            r = await media_session.send(
-                raw.functions.upload.GetFile(
-                    location=location, offset=offset, limit=chunk_size
-                ),
-            )
-            if isinstance(r, raw.types.upload.File):
-                while True:
-                    chunk = r.bytes
-                    if not chunk:
-                        break
-                    elif part_count == 1:
-                        yield chunk[first_part_cut:last_part_cut]
-                    elif current_part == 1:
-                        yield chunk[first_part_cut:]
-                    elif current_part == part_count:
-                        yield chunk[:last_part_cut]
-                    else:
-                        yield chunk
+            media_session = await self.generate_media_session(client, file_id)
+            location = await self.get_location(file_id)
 
-                    current_part += 1
-                    offset += chunk_size
+            async def fetch(off):
+                last_err = None
+                for attempt in range(4):
+                    try:
+                        return await media_session.send(
+                            raw.functions.upload.GetFile(location=location, offset=off, limit=chunk_size)
+                        )
+                    except FloodWait as e:
+                        last_err = e
+                        await asyncio.sleep(min(getattr(e, "value", 2) or 2, 10))
+                    except (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError) as e:
+                        last_err = e
+                        await asyncio.sleep(0.5 * (attempt + 1))
+                # session looks dead -> forget it so the next request builds a fresh one
+                client.media_sessions.pop(file_id.dc_id, None)
+                raise last_err
 
-                    if current_part > part_count:
-                        break
+            current_part = 1
+            task = asyncio.ensure_future(fetch(offset))
+            while current_part <= part_count:
+                r = await task
+                task = None
+                if not isinstance(r, raw.types.upload.File) or not r.bytes:
+                    break
+                chunk = r.bytes
+                next_offset = offset + chunk_size
+                if current_part < part_count:
+                    task = asyncio.ensure_future(fetch(next_offset))
 
-                    r = await media_session.send(
-                        raw.functions.upload.GetFile(
-                            location=location, offset=offset, limit=chunk_size
-                        ),
-                    )
-        except (TimeoutError, AttributeError):
-            pass
+                if part_count == 1:
+                    out = chunk[first_part_cut:last_part_cut]
+                elif current_part == 1:
+                    out = chunk[first_part_cut:]
+                elif current_part == part_count:
+                    out = chunk[:last_part_cut]
+                else:
+                    out = chunk
+                yield out
+
+                current_part += 1
+                offset = next_offset
         finally:
-            logging.debug("Finished yielding file with {current_part} parts.")
+            if task is not None and not task.done():
+                task.cancel()
             work_loads[index] -= 1
 
-    
     async def clean_cache(self) -> None:
         """
         function to clean the cache to reduce memory usage

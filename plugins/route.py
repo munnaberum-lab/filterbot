@@ -1,6 +1,6 @@
 # Credit: @dotxbrain_official
 
-import re, math, logging, secrets, mimetypes, time
+import re, math, logging, secrets, mimetypes, time, urllib.parse
 from info import *
 from aiohttp import web
 from aiohttp.http_exceptions import BadStatusLine
@@ -63,41 +63,51 @@ async def stream_handler(request: web.Request):
 
 class_cache = {}
 
+def _parse_range(range_header, file_size):
+    """Return (from_bytes, until_bytes) or None if the header is invalid."""
+    m = re.match(r"^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)", range_header or "")
+    if not m or (m.group(1) == "" and m.group(2) == ""):
+        return None
+    if m.group(1) == "":                      # suffix range: last N bytes
+        n = int(m.group(2))
+        return max(file_size - n, 0), file_size - 1
+    start = int(m.group(1))
+    end = int(m.group(2)) if m.group(2) else file_size - 1
+    return start, min(end, file_size - 1)
+
+
 async def media_streamer(request: web.Request, id: int, secure_hash: str):
-    range_header = request.headers.get("Range", 0)
-    
+    range_header = request.headers.get("Range")
+
     index = min(work_loads, key=work_loads.get)
     faster_client = multi_clients[index]
-    
+
     if MULTI_CLIENT:
         logging.info(f"Client {index} is now serving {request.remote}")
 
     if faster_client in class_cache:
         tg_connect = class_cache[faster_client]
-        logging.debug(f"Using cached ByteStreamer object for client {index}")
     else:
-        logging.debug(f"Creating new ByteStreamer object for client {index}")
         tg_connect = ByteStreamer(faster_client)
         class_cache[faster_client] = tg_connect
-    logging.debug("before calling get_file_properties")
     file_id = await tg_connect.get_file_properties(id)
-    logging.debug("after calling get_file_properties")
-    
+
     if file_id.unique_id[:6] != secure_hash:
         logging.debug(f"Invalid hash for message with ID {id}")
         raise InvalidHash
-    
+
     file_size = file_id.file_size
 
     if range_header:
-        from_bytes, until_bytes = range_header.replace("bytes=", "").split("-")
-        from_bytes = int(from_bytes)
-        until_bytes = int(until_bytes) if until_bytes else file_size - 1
+        rng = _parse_range(range_header, file_size)
+        if rng is None:
+            from_bytes, until_bytes, range_header = 0, file_size - 1, None
+        else:
+            from_bytes, until_bytes = rng
     else:
-        from_bytes = request.http_range.start or 0
-        until_bytes = (request.http_range.stop or file_size) - 1
+        from_bytes, until_bytes = 0, file_size - 1
 
-    if (until_bytes > file_size) or (from_bytes < 0) or (until_bytes < from_bytes):
+    if from_bytes < 0 or from_bytes >= file_size or until_bytes < from_bytes:
         return web.Response(
             status=416,
             body="416: Range not satisfiable",
@@ -105,43 +115,64 @@ async def media_streamer(request: web.Request, id: int, secure_hash: str):
         )
 
     chunk_size = 1024 * 1024
-    until_bytes = min(until_bytes, file_size - 1)
-
     offset = from_bytes - (from_bytes % chunk_size)
     first_part_cut = from_bytes - offset
     last_part_cut = until_bytes % chunk_size + 1
-
     req_length = until_bytes - from_bytes + 1
-    part_count = math.ceil(until_bytes / chunk_size) - math.floor(offset / chunk_size)
+    part_count = (until_bytes // chunk_size) - (offset // chunk_size) + 1
+
+    mime_type = file_id.mime_type
+    file_name = file_id.file_name
+    if not mime_type:
+        mime_type = (mimetypes.guess_type(file_name)[0] if file_name else None) or "application/octet-stream"
+    if not file_name:
+        try:
+            file_name = f"{secrets.token_hex(2)}.{mime_type.split('/')[1]}"
+        except (IndexError, AttributeError):
+            file_name = f"{secrets.token_hex(2)}.unknown"
+
+    headers = {
+        "Content-Type": f"{mime_type}",
+        "Content-Length": str(req_length),
+        "Content-Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(file_name),
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=3600",
+    }
+    if range_header:
+        headers["Content-Range"] = f"bytes {from_bytes}-{until_bytes}/{file_size}"
+    status = 206 if range_header else 200
+
+    if request.method == "HEAD":
+        return web.Response(status=status, headers=headers)
+
     body = tg_connect.yield_file(
         file_id, index, offset, first_part_cut, last_part_cut, part_count, chunk_size
     )
 
-    mime_type = file_id.mime_type
-    file_name = file_id.file_name
-    disposition = "attachment"
+    # Fetch the first chunk BEFORE answering, so a Telegram failure becomes a
+    # readable error (and a log line) instead of a dropped connection / 502.
+    try:
+        first = await body.__anext__()
+    except StopAsyncIteration:
+        first = b""
+    except Exception as e:
+        logging.error("Stream start failed for msg %s: %r", id, e, exc_info=True)
+        faster_client.media_sessions.pop(file_id.dc_id, None)
+        await body.aclose()
+        return web.Response(status=503, text=f"Stream error, please retry: {type(e).__name__}")
 
-    if mime_type:
-        if not file_name:
-            try:
-                file_name = f"{secrets.token_hex(2)}.{mime_type.split('/')[1]}"
-            except (IndexError, AttributeError):
-                file_name = f"{secrets.token_hex(2)}.unknown"
-    else:
-        if file_name:
-            mime_type = mimetypes.guess_type(file_id.file_name)
-        else:
-            mime_type = "application/octet-stream"
-            file_name = f"{secrets.token_hex(2)}.unknown"
-
-    return web.Response(
-        status=206 if range_header else 200,
-        body=body,
-        headers={
-            "Content-Type": f"{mime_type}",
-            "Content-Range": f"bytes {from_bytes}-{until_bytes}/{file_size}",
-            "Content-Length": str(req_length),
-            "Content-Disposition": f'{disposition}; filename="{file_name}"',
-            "Accept-Ranges": "bytes",
-        },
-    )
+    resp = web.StreamResponse(status=status, headers=headers)
+    await resp.prepare(request)
+    try:
+        if first:
+            await resp.write(first)
+        async for chunk in body:
+            await resp.write(chunk)
+        await resp.write_eof()
+    except (ConnectionResetError, ConnectionError):
+        pass  # viewer closed the tab / seeked elsewhere
+    except Exception as e:
+        logging.error("Stream interrupted for msg %s: %r", id, e, exc_info=True)
+    finally:
+        await body.aclose()
+    return resp
