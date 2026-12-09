@@ -14,7 +14,7 @@ Rules (first match wins) – edit freely:
   * red   : close / cancel / delete / remove / stop / no / off / disable
   * green : yes / confirm / on / enable / join / try again / check / start / download / watch
   * blue  : everything with callback_data (next, back, help, about, pages ...)
-  * url buttons that are not matched above stay default (grey)
+  * green : url buttons (group / channel / youtube ...) that are not matched above
 """
 import re
 
@@ -31,7 +31,7 @@ _RED = re.compile(r"close|cancel|delete|remove|stop|ban|clear|reset|✗|✘|❌|
 _GREEN = re.compile(r"\byes\b|confirm|\bon\b|enable|join|\badd\b|ᴀᴅᴅ|try again|retry|check|start|download|watch|stream|✓|✔|✅|ʏᴇs|ᴄᴏɴꜰɪʀᴍ|ᴏɴ\b|ᴇɴᴀʙʟᴇ|ᴊᴏɪɴ|ᴛʀʏ ᴀɢᴀɪɴ|ᴄʜᴇᴄᴋ|sᴛᴀʀᴛ|ᴅᴏᴡɴʟᴏᴀᴅ|ᴡᴀᴛᴄʜ|sᴛʀᴇᴀᴍ", re.I)
 
 
-def _pick(text, callback_data):
+def _pick(text, callback_data, url=None):
     t = str(text or "")
     cd = callback_data.decode(errors="ignore") if isinstance(callback_data, bytes) else str(callback_data or "")
     if _RED.search(t) or re.search(r"close|cancel|delete|remove|stop", cd, re.I):
@@ -40,6 +40,8 @@ def _pick(text, callback_data):
         return enums.ButtonStyle.SUCCESS
     if cd:
         return enums.ButtonStyle.PRIMARY
+    if url:
+        return enums.ButtonStyle.SUCCESS
     return None
 
 
@@ -53,7 +55,7 @@ def apply():
 
     def __init__(self, text, *args, **kwargs):
         if "style" not in kwargs:
-            st = _pick(text, kwargs.get("callback_data"))
+            st = _pick(text, kwargs.get("callback_data", args[0] if args else None), kwargs.get("url"))
             if st is not None:
                 kwargs["style"] = st
         _orig(self, text, *args, **kwargs)
