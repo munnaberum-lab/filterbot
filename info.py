@@ -15,7 +15,7 @@ BOT_TOKEN = environ.get('BOT_TOKEN', "7869145686:AAG41bKJ1iNBma_tU-qzzKDTF109Jpr
 
 
 # This Pictures Is For Start Message Picture, You Can Add Multiple By Giving One Space Between Each.
-PICS = (environ.get('PICS', 'https://t.me/fuogx9d5/4')).split()
+PICS = (environ.get('PICS', 'https://raw.githubusercontent.com/munnaberum-lab/NexAlloy/d7b4ff7819d32f9ffbe6ff612fd0a12bc2beafa2/file_00000000d76c8211884514f42daa7199.png')).split()
 
 
 # Admins & Users
