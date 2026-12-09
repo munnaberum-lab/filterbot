@@ -74,6 +74,32 @@ h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--m);m
 #tt.s{transform:translate(-50%,0)}
 footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
 @media(max-width:820px),(pointer:coarse){.bg i{animation:none;filter:blur(60px)}.bg:after{display:none}.c,nav{backdrop-filter:none;-webkit-backdrop-filter:none}.c{background:rgba(24,20,38,.85)}nav{background:rgba(7,6,12,.95)}}
+
+/* ---- player controls: seekbar on its own row, volume slider gone ---- */
+.plyr{--plyr-range-thumb-height:16px;--plyr-range-track-height:5px;--plyr-control-spacing:8px;--plyr-font-size-time:12px}
+.plyr--video .plyr__controls{flex-wrap:wrap;row-gap:0;padding:34px 10px 8px}
+.plyr--video .plyr__controls .plyr__progress__container{flex:1 1 100%;order:-1;padding:0;margin:0 0 2px}
+.plyr--video .plyr__controls .plyr__time{display:inline-block;padding:0 2px;font-weight:700;font-variant-numeric:tabular-nums}
+.plyr--video .plyr__controls .plyr__time+.plyr__time{display:inline-block}
+.plyr--video .plyr__controls .plyr__time+.plyr__time::before{margin-right:4px}
+.plyr--video .plyr__controls [data-plyr=rewind]{margin-left:0}
+.plyr--video .plyr__controls [data-plyr=mute]{margin-left:auto}
+.plyr--video .plyr__controls .plyr__control{padding:8px}
+.plyr__progress input[type=range]{touch-action:none}
+.sub{bottom:96px}
+/* thin progress line when controls are hidden */
+.mini{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:2;background:rgba(255,255,255,.18);opacity:0;transition:opacity .3s;pointer-events:none}
+.mini i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b))}
+.plyr--hide-controls .mini,.plyr--paused.plyr--hide-controls .mini{opacity:1}
+/* audio warning */
+.anote{display:none;margin:0 0 12px;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.45;background:color-mix(in srgb,#f59e0b 16%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent)}
+.anote b{color:#fbbf24}.anote button{margin-top:8px}
+/* tidy tool buttons: grid instead of hidden sideways scroll */
+.bar{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;overflow:visible;padding:2px 0 12px}
+.bar .btn{flex-direction:column;justify-content:center;gap:5px;padding:11px 4px;font-size:12px;text-align:center}
+.bar .btn i{font-size:16px}
+.bar #dl{grid-column:span 2;flex-direction:row;gap:8px;font-size:14px}
+@media(max-width:820px),(pointer:coarse){.plyr--video .plyr__controls{background:linear-gradient(#0000,#000000d9)}}
 </style></head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
@@ -97,6 +123,7 @@ footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
  <div class="vc" id="vc">
   <video id="v" playsinline controls preload="metadata"><source src="{{file_url|e}}"></video>
  </div>
+ <div class="anote" id="an"><b>No sound?</b> <span id="at">This file's audio format (DDP / E-AC3 / DTS) isn't supported by most mobile browsers, so the video can play silently.</span><br><button class="btn" id="ao"><i class="fas fa-mobile-screen"></i>Open in VLC / MX Player</button></div>
  <div class="bar">
   <a class="btn pri" id="dl" href="{{file_url|e}}" download><i class="fas fa-download"></i>Download</a>
   <button class="btn" id="bs"><i class="fas fa-share-nodes"></i>Share / QR</button>
@@ -150,7 +177,7 @@ $('#yr').textContent=new Date().getFullYear();$('#ft').textContent=(ext||'file')
  $('#chips').innerHTML=[...new Set(c)].map(x=>'<span class="chip">'+x.replace(/[<>&]/g,'')+'</span>').join('')})();
 const cn=navigator.connection;$('#nw').textContent=cn?((cn.effectiveType||'').toUpperCase()+(cn.downlink?' · '+cn.downlink+' Mbps':'')):(navigator.onLine?'Online':'Offline');
 /* player */
-const player=new Plyr(v,{controls:['play-large','rewind','play','fast-forward','progress','current-time','duration','mute','volume','settings','pip','airplay','fullscreen'],settings:['speed','loop'],speed:{selected:ls.g('rate',1),options:[.5,.75,1,1.25,1.5,1.75,2]},seekTime:10,clickToPlay:false,keyboard:{focused:true,global:true},ratio:'16:9',tooltips:{controls:true,seek:true},fullscreen:{enabled:true,fallback:true,iosNative:true}});
+const player=new Plyr(v,{controls:['play-large','progress','rewind','play','fast-forward','current-time','duration','mute','settings','pip','fullscreen'],settings:['speed','loop'],speed:{selected:ls.g('rate',1),options:[.5,.75,1,1.25,1.5,1.75,2]},seekTime:10,clickToPlay:false,keyboard:{focused:true,global:true},ratio:'16:9',tooltips:{controls:true,seek:true},fullscreen:{enabled:true,fallback:true,iosNative:true}});
 player.volume=ls.g('vol',1);const box=player.elements.container;
 box.insertAdjacentHTML('beforeend','<div class="gz" id="gz"></div><div class="ind" id="ind"></div><div class="sub" id="sub"></div><div class="wm"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" alt="">DOTXBRAIN</div><div id="st"></div><div class="au" id="au">'+'<b></b>'.repeat(18)+'</div><div class="err" id="er"><i class="fas fa-triangle-exclamation" style="font-size:34px;color:var(--b)"></i><div id="em"></div><div><button class="btn pri" id="rt"><i class="fas fa-rotate"></i>Retry</button> <a class="btn" href="'+S+'" download><i class="fas fa-download"></i>Download</a></div></div>');
 if(AUD)$('#au').style.display='flex';
@@ -159,6 +186,10 @@ let last=0,lx=0,one,hold,held=false,down=false,sx=0,sy=0,wasHidden=false;
 const hidden=()=>box.classList.contains('plyr--hide-controls');
 const rel=()=>{clearTimeout(hold);if(held){held=false;v.playbackRate=ls.g('rate',1);ind.classList.remove('s')}};
 gz.addEventListener('contextmenu',e=>e.preventDefault());
+/* Plyr toggles fullscreen on dblclick by itself -> swallow it, we handle taps ourselves */
+gz.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation()});
+box.insertAdjacentHTML('beforeend','<div class="mini"><i id="mi"></i></div>');
+const mi=$('#mi');v.addEventListener('timeupdate',()=>{if(v.duration)mi.style.width=(v.currentTime/v.duration*100)+'%'});
 gz.addEventListener('pointerdown',e=>{down=true;held=false;sx=e.clientX;sy=e.clientY;wasHidden=hidden();clearTimeout(hold);
  hold=setTimeout(()=>{if(!down)return;held=true;v.playbackRate=2;ind.textContent='2× ⚡';ind.classList.add('s')},550)});
 /* finger moved = scroll/scrub, not a tap */
@@ -185,6 +216,15 @@ let wl;player.on('playing',()=>{box.classList.add('pl');try{navigator.wakeLock&&
 player.on('pause',()=>{box.classList.remove('pl');try{wl&&wl.release()}catch(e){}});
 if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:N,artist:'DOTXBRAIN',artwork:[{src:'https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png',sizes:'512x512',type:'image/png'}]});
  [['play',()=>v.play()],['pause',()=>v.pause()],['seekbackward',()=>player.rewind(10)],['seekforward',()=>player.forward(10)]].forEach(a=>{try{navigator.mediaSession.setActionHandler(a[0],a[1])}catch(e){}})}
+
+/* audio support hint: filename check + real detection after playback starts */
+(()=>{const an=$('#an');const show=()=>{an.style.display='block'};
+ $('#ao').onclick=()=>{const a=$('#apps');a&&a.scrollIntoView({behavior:'smooth',block:'center'})};
+ if(!IOS&&/ddp|dd\+|e-?ac-?3|\bdts\b|truehd|atmos/i.test(N))show();
+ let chk;player.on('playing',()=>{clearTimeout(chk);chk=setTimeout(()=>{
+  const silent=(typeof v.webkitAudioDecodedByteCount==='number'&&v.webkitAudioDecodedByteCount===0)||v.mozHasAudio===false||(v.audioTracks&&v.audioTracks.length===0);
+  if(silent&&!v.paused&&!v.muted&&v.volume>0)show()},3500)});
+ player.on('pause',()=>clearTimeout(chk))})();
 /* errors */
 v.addEventListener('error',()=>{const c=v.error&&v.error.code;$('#em').innerHTML=c===4?'Your browser can\'t play this format (MKV/HEVC/AC3).<br>Open it in VLC or MX Player below.':'Playback error. Check your connection and retry.';$('#er').style.display='flex'});
 $('#rt').onclick=()=>{$('#er').style.display='none';const t=v.currentTime;v.load();v.currentTime=t;v.play().catch(()=>{})};
