@@ -9,7 +9,8 @@
 <title>{{file_name|e}} | DOTXBRAIN Stream</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://cdn.plyr.io" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 <style>
 :root{--a:#a855f7;--b:#ec4899;--bg:#07060c;--g:rgba(255,255,255,.06);--l:rgba(255,255,255,.11);--t:#f4f1fb;--m:#a39fb5;--plyr-color-main:var(--a)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -37,7 +38,7 @@ h1{font-size:clamp(17px,3.4vw,26px);line-height:1.25;margin:6px 0 10px;font-weig
 .chip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--a) 22%,transparent);border:1px solid color-mix(in srgb,var(--a) 45%,transparent)}
 .vc{position:relative;margin:14px 0;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px var(--a),0 0 0 1px var(--l)}
 .plyr{--plyr-control-radius:10px}
-.gz{position:absolute;inset:0 0 58px 0;z-index:2;touch-action:manipulation;user-select:none}
+.gz{position:absolute;inset:0;z-index:1;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .ind{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:4;padding:10px 18px;border-radius:99px;background:rgba(0,0,0,.6);font-weight:800;opacity:0;pointer-events:none;transition:.2s}
 .ind.s{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .sub{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);max-width:92%;z-index:3;text-align:center;pointer-events:none;font-weight:600;font-size:clamp(14px,2.6vw,26px);text-shadow:0 2px 6px #000;background:rgba(0,0,0,.45);padding:2px 12px;border-radius:8px;display:none}
@@ -72,6 +73,7 @@ h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--m);m
 #tt{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);z-index:90;padding:11px 18px;border-radius:14px;background:#1b1530;border:1px solid var(--a);transition:.3s;font-size:13px;max-width:90%}
 #tt.s{transform:translate(-50%,0)}
 footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
+@media(max-width:820px),(pointer:coarse){.bg i{animation:none;filter:blur(60px)}.bg:after{display:none}.c,nav{backdrop-filter:none;-webkit-backdrop-filter:none}.c{background:rgba(24,20,38,.85)}nav{background:rgba(7,6,12,.95)}}
 </style></head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
@@ -153,13 +155,26 @@ player.volume=ls.g('vol',1);const box=player.elements.container;
 box.insertAdjacentHTML('beforeend','<div class="gz" id="gz"></div><div class="ind" id="ind"></div><div class="sub" id="sub"></div><div class="wm"><img src="https://raw.githubusercontent.com/guns26719-cell/Img/main/circle-cropped.png" alt="">DOTXBRAIN</div><div id="st"></div><div class="au" id="au">'+'<b></b>'.repeat(18)+'</div><div class="err" id="er"><i class="fas fa-triangle-exclamation" style="font-size:34px;color:var(--b)"></i><div id="em"></div><div><button class="btn pri" id="rt"><i class="fas fa-rotate"></i>Retry</button> <a class="btn" href="'+S+'" download><i class="fas fa-download"></i>Download</a></div></div>');
 if(AUD)$('#au').style.display='flex';
 const gz=$('#gz'),ind=$('#ind');let it;function say(x){ind.textContent=x;ind.classList.add('s');clearTimeout(it);it=setTimeout(()=>ind.classList.remove('s'),650)}
-let last=0,one,hold,held=false;
-gz.addEventListener('pointerdown',()=>{held=false;hold=setTimeout(()=>{held=true;v.playbackRate=2;ind.textContent='2× ⚡';ind.classList.add('s')},500)});
-const rel=()=>{clearTimeout(hold);if(held){v.playbackRate=ls.g('rate',1);ind.classList.remove('s')}};
-gz.addEventListener('pointercancel',rel);gz.addEventListener('pointerleave',rel);
-gz.addEventListener('pointerup',e=>{rel();if(held)return;const r=gz.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,n=Date.now();
- if(n-last<300){clearTimeout(one);if(x<.35){player.rewind(10);say('⏪ 10s')}else if(x>.65){player.forward(10);say('10s ⏩')}else player.fullscreen.toggle()}
- else one=setTimeout(()=>player.togglePlay(),300);last=n});
+let last=0,lx=0,one,hold,held=false,down=false,sx=0,sy=0,wasHidden=false;
+const hidden=()=>box.classList.contains('plyr--hide-controls');
+const rel=()=>{clearTimeout(hold);if(held){held=false;v.playbackRate=ls.g('rate',1);ind.classList.remove('s')}};
+gz.addEventListener('contextmenu',e=>e.preventDefault());
+gz.addEventListener('pointerdown',e=>{down=true;held=false;sx=e.clientX;sy=e.clientY;wasHidden=hidden();clearTimeout(hold);
+ hold=setTimeout(()=>{if(!down)return;held=true;v.playbackRate=2;ind.textContent='2× ⚡';ind.classList.add('s')},550)});
+/* finger moved = scroll/scrub, not a tap */
+gz.addEventListener('pointermove',e=>{if(down&&!held&&(Math.abs(e.clientX-sx)>12||Math.abs(e.clientY-sy)>12)){down=false;clearTimeout(hold)}});
+const cancel=()=>{down=false;rel()};
+gz.addEventListener('pointercancel',cancel);gz.addEventListener('pointerleave',cancel);
+gz.addEventListener('pointerup',e=>{const was=down,wasHeld=held;down=false;rel();if(!was||wasHeld)return;
+ const r=gz.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,n=Date.now(),mouse=e.pointerType==='mouse';
+ if(n-last<300&&Math.abs(e.clientX-lx)<80){ /* double tap */
+  clearTimeout(one);
+  if(x<.35){player.rewind(10);say('⏪ 10s');last=n;lx=e.clientX}      /* keep tapping = keep seeking */
+  else if(x>.65){player.forward(10);say('10s ⏩');last=n;lx=e.clientX}
+  else{if(mouse)player.fullscreen.toggle();else player.togglePlay();last=0}
+ }else{ /* single tap: touch only shows/hides controls, never pauses */
+  last=n;lx=e.clientX;clearTimeout(one);
+  one=setTimeout(()=>{if(mouse)player.togglePlay();else if(!wasHidden&&!v.paused)player.toggleControls(false)},280)}});
 player.on('ratechange',()=>{if(!held)ls.s('rate',v.playbackRate)});player.on('volumechange',()=>ls.s('vol',player.volume));
 /* resume */
 v.addEventListener('loadedmetadata',()=>{const t=ls.g('t:'+ID,0);if(t>10&&t<v.duration-30){v.currentTime=t;toast('Resumed from '+new Date(t*1e3).toISOString().substr(t>3600?11:14,t>3600?8:5))}});

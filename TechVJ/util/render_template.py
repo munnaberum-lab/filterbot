@@ -9,8 +9,10 @@ import logging
 import aiohttp
 
 
+_TEMPLATES = {}
+
+
 async def render_page(id, secure_hash, src=None):
-    file = await TechVJBot.get_messages(int(LOG_CHANNEL), int(id))
     file_data = await get_file_ids(TechVJBot, int(LOG_CHANNEL), int(id))
     if file_data.unique_id[:6] != secure_hash:
         logging.debug(f"link hash: {secure_hash} - {file_data.unique_id[:6]}")
@@ -28,12 +30,12 @@ async def render_page(id, secure_hash, src=None):
         template_file = "TechVJ/template/req.html"
     else:
         template_file = "TechVJ/template/dl.html"
-        async with aiohttp.ClientSession() as s:
-            async with s.get(src) as u:
-                file_size = humanbytes(int(u.headers.get("Content-Length")))
 
-    with open(template_file) as f:
-        template = jinja2.Template(f.read())
+    template = _TEMPLATES.get(template_file)
+    if template is None:
+        with open(template_file) as f:
+            template = jinja2.Template(f.read())
+        _TEMPLATES[template_file] = template
 
     file_name = file_data.file_name.replace("_", " ")
 
