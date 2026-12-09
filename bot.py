@@ -12,6 +12,7 @@ logging.getLogger("cinemagoer").setLevel(logging.ERROR)
 
 from pyrogram import Client, idle
 import button_style; button_style.apply()  # coloured inline buttons (no-op if lib unsupported)
+import compat  # translates old `disable_web_page_preview` for Kurigram
 from database.users_chats_db import db
 from info import *
 from utils import temp
