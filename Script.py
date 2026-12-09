@@ -1,12 +1,12 @@
 # Credit: @dotxbrain_official
 
 class script(object):
-    START_TXT = """<b><blockquote>ʜᴇʟʟᴏ {} 👋,</blockquote>
+    START_TXT = """<b>ʜᴇʟʟᴏ {} 👋,
     
-🎬 ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴅᴏᴛxʙʀᴀɪɴ ᴍᴏᴠɪᴇ ʙᴏᴛ!
+<blockquote>🎬 ᴡᴇʟᴄᴏᴍᴇ ᴛᴏ ᴅᴏᴛxʙʀᴀɪɴ ᴍᴏᴠɪᴇ ʙᴏᴛ!
 🔥 ʙʀɪɴɢɪɴɢ ʏᴏᴜ ʙᴏʟʟʏᴡᴏᴏᴅ, ʜᴏʟʟʏᴡᴏᴏᴅ & ᴏᴛᴛ ʙʟᴏᴄᴋʙᴜꜱᴛᴇʀꜱ
 🎞️ ɴᴏ ʟɪɴᴋꜱ • ɴᴏ ᴀᴅꜱ • ᴊᴜꜱᴛ ᴘᴜʀᴇ ᴍᴏᴠɪᴇ ᴍᴀɢɪᴄ ✨
-📥 ᴇɴᴛᴇʀ ᴛʜᴇ ᴍᴏᴠɪᴇ ɴᴀᴍᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ᴡᴀᴛᴄʜ ᴏʀ ᴅᴏᴡɴʟᴏᴀᴅ 🎧
+📥 ᴇɴᴛᴇʀ ᴛʜᴇ ᴍᴏᴠɪᴇ ɴᴀᴍᴇ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ᴡᴀᴛᴄʜ ᴏʀ ᴅᴏᴡɴʟᴏᴀᴅ 🎧</blockquote>
 ⚙️ ᴍᴀɴᴀɢᴇᴅ ʙʏ: @dotxbrain_official</b>"""
 
     CLONE_START_TXT = """<b><blockquote>ʜᴇʟʟᴏ {}, ᴍʏ ɴᴀᴍᴇ <a href=https://t.me/{}>{}</a></blockquote>
