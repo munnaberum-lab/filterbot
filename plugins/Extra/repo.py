@@ -11,10 +11,10 @@ from pyrogram import Client, filters
 @Client.on_message(filters.command('repo'))
 async def git(bot, message):
     pablo = await message.reply_text("`Processing...`")
-    args = message.text.split(None, 1)[1]
     if len(message.command) == 1:
-        await pablo.edit("No input found")
+        await pablo.edit("No input found. Usage: `/repo <name>`")
         return
+    args = message.text.split(None, 1)[1]
     r = requests.get("https://api.github.com/search/repositories", params={"q": args})
     lool = r.json()
     if lool.get("total_count") == 0:

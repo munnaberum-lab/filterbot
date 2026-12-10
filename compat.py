@@ -16,7 +16,19 @@ def _wrap(cls, name):
     if orig is None or getattr(orig, "_dotx_compat", False):
         return
 
+    # Message.reply* in Kurigram always replies to the message itself and no longer
+    # accepts the old `quote=` / `reply_to_message_id=` arguments -> drop them.
+    drop = ()
+    if cls is Message and name.startswith("reply"):
+        try:
+            accepted = inspect.signature(orig).parameters
+        except Exception:
+            accepted = {}
+        drop = tuple(k for k in ("quote", "reply_to_message_id") if k not in accepted)
+
     def wrapper(*args, **kwargs):
+        for k in drop:
+            kwargs.pop(k, None)
         if "disable_web_page_preview" in kwargs:
             disable = kwargs.pop("disable_web_page_preview")
             if LinkPreviewOptions is not None and "link_preview_options" not in kwargs:
@@ -92,7 +104,7 @@ def _add_forward_props():
 
 
 def apply():
-    for n in ("reply_text", "reply", "edit_text", "edit"):
+    for n in [x for x in dir(Message) if x.startswith("reply") and callable(getattr(Message, x, None))] + ["edit_text", "edit"]:
         _wrap(Message, n)
     for n in ("send_message", "edit_message_text"):
         _wrap(Client, n)

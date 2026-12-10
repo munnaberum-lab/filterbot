@@ -2532,6 +2532,14 @@ async def cb_handler(client: Client, query: CallbackQuery):
             await query.message.edit_reply_markup(reply_markup)
     await query.answer(MSG_ALRT)
 
+async def _safe_delete(m):
+    """Delete a message but never crash if the bot lacks the right (MESSAGE_DELETE_FORBIDDEN etc.)."""
+    try:
+        await m.delete()
+    except Exception as e:
+        logger.info(f"auto-delete skipped: {e}")
+
+
 async def auto_filter(client, name, msg, reply_msg, ai_search, spoll=False):
     curr_time = datetime.now(pytz.timezone('Asia/Kolkata')).time()
     if not spoll:
@@ -2688,12 +2696,12 @@ async def auto_filter(client, name, msg, reply_msg, ai_search, spoll=False):
                 if settings['auto_delete']:
                     await asyncio.sleep(300)
                     await hehe.delete()
-                    await message.delete()
+                    await _safe_delete(message)
             except KeyError:
                 await save_group_settings(message.chat.id, 'auto_delete', True)
                 await asyncio.sleep(300)
                 await hehe.delete()
-                await message.delete()
+                await _safe_delete(message)
         except (MediaEmpty, PhotoInvalidDimensions, WebpageMediaEmpty):
             pic = imdb.get('poster')
             poster = pic.replace('.jpg', "._V1_UX360.jpg") 
@@ -2703,38 +2711,38 @@ async def auto_filter(client, name, msg, reply_msg, ai_search, spoll=False):
                if settings['auto_delete']:
                     await asyncio.sleep(300)
                     await hmm.delete()
-                    await message.delete()
+                    await _safe_delete(message)
             except KeyError:
                 await save_group_settings(message.chat.id, 'auto_delete', True)
                 await asyncio.sleep(300)
                 await hmm.delete()
-                await message.delete()
+                await _safe_delete(message)
         except Exception as e:
             logger.exception(e) 
             fek = await reply_msg.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn))
             try:
                 if settings['auto_delete']:
                     await asyncio.sleep(300)
-                    await fek.delete()
-                    await message.delete()
+                    await _safe_delete(fek)
+                    await _safe_delete(message)
             except KeyError:
                 await save_group_settings(message.chat.id, 'auto_delete', True)
                 await asyncio.sleep(300)
-                await fek.delete()
-                await message.delete()
+                await _safe_delete(fek)
+                await _safe_delete(message)
     else:
         fuk = await reply_msg.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), disable_web_page_preview=True)
         
         try:
             if settings['auto_delete']:
                 await asyncio.sleep(300)
-                await fuk.delete()
-                await message.delete()
+                await _safe_delete(fuk)
+                await _safe_delete(message)
         except KeyError:
             await save_group_settings(message.chat.id, 'auto_delete', True)
             await asyncio.sleep(300)
-            await fuk.delete()
-            await message.delete()
+            await _safe_delete(fuk)
+            await _safe_delete(message)
 
 async def advantage_spell_chok(client, name, msg, reply_msg, vj_search):
     mv_id = msg.id
