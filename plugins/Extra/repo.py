@@ -12,7 +12,7 @@ from pyrogram import Client, filters
 async def git(bot, message):
     pablo = await message.reply_text("`Processing...`")
     if len(message.command) == 1:
-        await pablo.edit("No input found. Usage: `/repo <name>`")
+        await pablo.edit("No input found. Usage: /repo name")
         return
     args = message.text.split(None, 1)[1]
     r = requests.get("https://api.github.com/search/repositories", params={"q": args})
