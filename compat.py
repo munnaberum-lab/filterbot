@@ -103,6 +103,83 @@ def _add_forward_props():
     Message.forward_from_message_id = property(lambda self: _get(self, "message_id"))
 
 
+# ---- client.ask / client.listen (pyromod is not installed) ------------------
+# Waits for the next message from a chat (and optionally one user) and returns it.
+import asyncio
+
+try:
+    from pyrogram import StopPropagation
+    from pyrogram.handlers import MessageHandler
+except Exception:  # pragma: no cover
+    StopPropagation = MessageHandler = None
+
+_waiters = []  # list of dicts: {chat_id, user_id, filters, future}
+
+
+async def _on_any_message(client, message):
+    if not _waiters:
+        return
+    chat_id = message.chat.id if message.chat else None
+    user_id = message.from_user.id if message.from_user else None
+    for w in list(_waiters):
+        if w["client"] is not client or w["future"].done():
+            continue
+        if w["chat_id"] is not None and w["chat_id"] != chat_id:
+            continue
+        if w["user_id"] is not None and w["user_id"] != user_id:
+            continue
+        flt = w["filters"]
+        if flt is not None:
+            try:
+                if not await flt(client, message):
+                    continue
+            except Exception:
+                continue
+        w["future"].set_result(message)
+        _waiters.remove(w)
+        # the answer belongs to ask(): don't let other handlers (commands, filters) see it
+        raise StopPropagation
+
+
+def _hook(client):
+    if getattr(client, "_dotx_ask_hooked", False):
+        return
+    client.add_handler(MessageHandler(_on_any_message), group=-100)
+    client._dotx_ask_hooked = True
+
+
+async def _listen(self, chat_id=None, filters=None, timeout=600, user_id=None, **_ignored):
+    _hook(self)
+    fut = asyncio.get_running_loop().create_future()
+    w = {"client": self, "chat_id": chat_id, "user_id": user_id, "filters": filters, "future": fut}
+    _waiters.append(w)
+    try:
+        return await asyncio.wait_for(fut, timeout=timeout)
+    finally:
+        if w in _waiters:
+            _waiters.remove(w)
+
+
+async def _ask(self, chat_id, text, filters=None, timeout=600, user_id=None, **kwargs):
+    _hook(self)
+    sent = await self.send_message(chat_id, text, **kwargs)
+    reply = await _listen(self, chat_id=chat_id, filters=filters, timeout=timeout, user_id=user_id)
+    try:
+        reply.sent_message = sent
+    except Exception:
+        pass
+    return reply
+
+
+def _install_ask():
+    if MessageHandler is None:
+        return
+    if not hasattr(Client, "ask"):
+        Client.ask = _ask
+    if not hasattr(Client, "listen"):
+        Client.listen = _listen
+
+
 def apply():
     for n in [x for x in dir(Message) if x.startswith("reply") and callable(getattr(Message, x, None))] + ["edit_text", "edit"]:
         _wrap(Message, n)
@@ -111,6 +188,7 @@ def apply():
     _wrap_inline(InlineQuery, "answer")
     _wrap_inline(Client, "answer_inline_query")
     _add_forward_props()
+    _install_ask()
     if not hasattr(Client, "get_chat_members_count") and hasattr(Client, "get_chat_member_count"):
         Client.get_chat_members_count = Client.get_chat_member_count
 
