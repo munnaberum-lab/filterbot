@@ -3,7 +3,7 @@
 
 from __future__ import unicode_literals
 
-import os, requests, asyncio, math, time, wget
+import os, re, requests, asyncio, math, time, wget
 from pyrogram import filters, Client
 from pyrogram.types import Message
 from info import CHNL_LNK
@@ -27,6 +27,10 @@ def _friendly(e):
     if "confirm you" in t and "bot" in t:
         return ("**YouTube is blocking this server right now** (bot check).\n"
                 "This is on YouTube's side, not your link. Try again later, or ask the admin to add a cookies.txt.")
+    tl = t.lower()
+    if "login required" in tl or "rate-limit" in tl or "empty media response" in tl or "log in" in tl:
+        return ("**This site needs a login or is blocking the server.**\n"
+                "Public links sometimes work; private ones need the admin to add a cookies.txt.")
     if "403" in t or "Forbidden" in t:
         return "**YouTube refused the download (403).** Please try again later."
     if "Video unavailable" in t or "Private video" in t:
@@ -73,10 +77,13 @@ async def song(client, message):
                 
     await m.edit("**dσwnlσαdíng чσur ѕσng...!**")
     try:
-        with YoutubeDL(_yt_opts(ydl_opts)) as ydl:
-            info_dict = ydl.extract_info(link, download=False)
-            audio_file = ydl.prepare_filename(info_dict)
-            ydl.process_info(info_dict)
+        def _dl():
+            with YoutubeDL(_yt_opts(ydl_opts)) as ydl:
+                info_dict = ydl.extract_info(link, download=False)
+                path = ydl.prepare_filename(info_dict)
+                ydl.process_info(info_dict)
+                return path
+        audio_file = await asyncio.get_running_loop().run_in_executor(None, _dl)
 
         cap = f"**BY›› [UPDATE]({CHNL_LNK})**"
         secmul, dur, dur_arr = 1, 0, duration.split(':')
@@ -116,55 +123,88 @@ def get_text(message: Message) -> [None,str]:
 
 @Client.on_message(filters.command(["video", "mp4"]))
 async def vsong(client, message: Message):
+    """/video <YouTube search words>  or  /video <link from YouTube, Instagram, ... any site yt-dlp supports>"""
     urlissed = get_text(message)
-    pablo = await client.send_message(message.chat.id, f"**𝙵𝙸𝙽𝙳𝙸𝙽𝙶 𝚈𝙾𝚄𝚁 𝚅𝙸𝙳𝙴𝙾** `{urlissed}`")
     if not urlissed:
-        return await pablo.edit("Example: /video Your video link")     
-    search = SearchVideos(f"{urlissed}", offset=1, mode="dict", max_results=1)
-    mi = search.result()
-    mio = mi["search_result"]
-    if not mio:
-        return await _safe_edit(pablo, "**No video found for that search.**")
-    mo = mio[0]["link"]
-    thum = mio[0]["title"]
-    fridayz = mio[0]["id"]
-    mio[0]["channel"]
-    kekme = f"https://img.youtube.com/vi/{fridayz}/hqdefault.jpg"
-    await asyncio.sleep(0.6)
-    url = mo
-    sedlyf = wget.download(kekme)
+        return await message.reply_text("Example: /video your video link or search words")
+    urlissed = urlissed.strip()
+    pablo = await client.send_message(message.chat.id, f"**Finding your video...**\n`{urlissed[:200]}`")
+
+    loop = asyncio.get_running_loop()
+    title = None
+    if re.match(r"^https?://\S+$", urlissed):
+        url = urlissed                                   # direct link: no YouTube search
+    else:
+        try:
+            res = await loop.run_in_executor(
+                None, lambda: SearchVideos(urlissed, offset=1, mode="dict", max_results=1).result())
+            found = (res or {}).get("search_result") or []
+        except Exception as e:
+            print(e)
+            found = []
+        if not found:
+            return await _safe_edit(pablo, "**No video found.** Send a link, or try different words.")
+        url, title = found[0]["link"], found[0]["title"]
+
     opts = {
         "format": "best",
-        "addmetadata": True,
-        "key": "FFmpegMetadata",
-        "prefer_ffmpeg": True,
         "geo_bypass": True,
         "nocheckcertificate": True,
-        "postprocessors": [{"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}],
-        "outtmpl": "%(id)s.mp4",
-        "logtostderr": False,
+        "outtmpl": "dl_%(id)s.%(ext)s",
         "quiet": True,
+        "noplaylist": True,
     }
+    await _safe_edit(pablo, "**Downloading...**")
+    file_path = thumb_path = None
     try:
-        with YoutubeDL(_yt_opts(opts)) as ytdl:
-            ytdl_data = ytdl.extract_info(url, download=True)
+        def work():
+            with YoutubeDL(_yt_opts(opts)) as ytdl:
+                info = ytdl.extract_info(url, download=True)
+                if info and "entries" in info:           # playlist / carousel -> first item
+                    info = next((e for e in info["entries"] if e), info)
+                reqs = info.get("requested_downloads") or []
+                path = reqs[0].get("filepath") if reqs else ytdl.prepare_filename(info)
+                return info, path
+        info, file_path = await loop.run_in_executor(None, work)
     except Exception as e:
+        print(e)
         return await _safe_edit(pablo, _friendly(e))
-    
-    file_stark = f"{ytdl_data['id']}.mp4"
-    capy = f"""**𝚃𝙸𝚃𝙻𝙴 :** [{thum}]({mo})\n**𝚁𝙴𝚀𝚄𝙴𝚂𝚃𝙴𝙳 𝙱𝚈 :** {message.from_user.mention}"""
 
-    await client.send_video(
-        message.chat.id,
-        video=open(file_stark, "rb"),
-        duration=int(ytdl_data["duration"]),
-        file_name=str(ytdl_data["title"]),
-        thumb=sedlyf,
-        caption=capy,
-        supports_streaming=True,        
-        reply_to_message_id=message.id 
-    )
-    await pablo.delete()
-    for files in (sedlyf, file_stark):
-        if files and os.path.exists(files):
-            os.remove(files)
+    try:
+        if not file_path or not os.path.exists(file_path):
+            return await _safe_edit(pablo, "**Download finished but the file was not found.**")
+        title = title or info.get("title") or "Video"
+        who = message.from_user.mention if message.from_user else ""
+        caption = f"**TITLE :** [{title[:200]}]({url})" + (f"\n**REQUESTED BY :** {who}" if who else "")
+        thumb_url = info.get("thumbnail")
+        if thumb_url:
+            try:
+                r = await loop.run_in_executor(None, lambda: requests.get(thumb_url, timeout=10))
+                if r.ok:
+                    thumb_path = f"thumb_{info.get('id', 'x')}.jpg"
+                    with open(thumb_path, "wb") as f:
+                        f.write(r.content)
+            except Exception:
+                thumb_path = None
+        await _safe_edit(pablo, "**Uploading...**")
+        await client.send_video(
+            message.chat.id,
+            video=file_path,
+            duration=int(info.get("duration") or 0),
+            file_name=str(title)[:100],
+            thumb=thumb_path,
+            caption=caption,
+            supports_streaming=True,
+            reply_to_message_id=message.id,
+        )
+        await pablo.delete()
+    except Exception as e:
+        print(e)
+        await _safe_edit(pablo, "**Upload failed.** The file may be too large for Telegram.")
+    finally:
+        for f in (file_path, thumb_path):
+            if f and os.path.exists(f):
+                try:
+                    os.remove(f)
+                except Exception:
+                    pass
