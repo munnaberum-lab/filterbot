@@ -10,6 +10,38 @@ from info import CHNL_LNK
 from youtube_search import YoutubeSearch
 from youtubesearchpython import SearchVideos
 from yt_dlp import YoutubeDL
+from pyrogram.errors import MessageNotModified
+
+
+def _yt_opts(opts):
+    """Optional YouTube cookies (helps when YouTube shows the 'confirm you're not a bot' check).
+    Put a Netscape-format cookies.txt next to bot.py, or set YT_COOKIES_FILE to its path."""
+    path = os.environ.get("YT_COOKIES_FILE") or ("cookies.txt" if os.path.exists("cookies.txt") else None)
+    if path and os.path.exists(path):
+        opts = dict(opts, cookiefile=path)
+    return opts
+
+
+def _friendly(e):
+    t = str(e)
+    if "confirm you" in t and "bot" in t:
+        return ("**YouTube is blocking this server right now** (bot check).\n"
+                "This is on YouTube's side, not your link. Try again later, or ask the admin to add a cookies.txt.")
+    if "403" in t or "Forbidden" in t:
+        return "**YouTube refused the download (403).** Please try again later."
+    if "Video unavailable" in t or "Private video" in t:
+        return "**This video is unavailable.**"
+    return "**Download failed.**\n`" + t[:300] + "`"
+
+
+async def _safe_edit(msg, text):
+    try:
+        await msg.edit_text(text)
+    except MessageNotModified:
+        pass
+    except Exception as e:
+        print(e)
+
 
 
 @Client.on_message(filters.command(['song', 'mp3']) & filters.private)
@@ -41,7 +73,7 @@ async def song(client, message):
                 
     await m.edit("**dσwnlσαdíng чσur ѕσng...!**")
     try:
-        with YoutubeDL(ydl_opts) as ydl:
+        with YoutubeDL(_yt_opts(ydl_opts)) as ydl:
             info_dict = ydl.extract_info(link, download=False)
             audio_file = ydl.prepare_filename(info_dict)
             ydl.process_info(info_dict)
@@ -62,7 +94,7 @@ async def song(client, message):
         )            
         await m.delete()
     except Exception as e:
-        await m.edit("**🚫 𝙴𝚁𝚁𝙾𝚁 🚫**")
+        await _safe_edit(m, _friendly(e))
         print(e)
     try:
         os.remove(audio_file)
@@ -91,6 +123,8 @@ async def vsong(client, message: Message):
     search = SearchVideos(f"{urlissed}", offset=1, mode="dict", max_results=1)
     mi = search.result()
     mio = mi["search_result"]
+    if not mio:
+        return await _safe_edit(pablo, "**No video found for that search.**")
     mo = mio[0]["link"]
     thum = mio[0]["title"]
     fridayz = mio[0]["id"]
@@ -112,10 +146,10 @@ async def vsong(client, message: Message):
         "quiet": True,
     }
     try:
-        with YoutubeDL(opts) as ytdl:
+        with YoutubeDL(_yt_opts(opts)) as ytdl:
             ytdl_data = ytdl.extract_info(url, download=True)
     except Exception as e:
-        return await pablo.edit_text(f"**𝙳𝚘𝚠𝚗𝚕𝚘𝚊𝚍 𝙵𝚊𝚒𝚕𝚎𝚍 𝙿𝚕𝚎𝚊𝚜𝚎 𝚃𝚛𝚢 𝙰𝚐𝚊𝚒𝚗..♥️** \n**Error :** `{str(e)}`")       
+        return await _safe_edit(pablo, _friendly(e))
     
     file_stark = f"{ytdl_data['id']}.mp4"
     capy = f"""**𝚃𝙸𝚃𝙻𝙴 :** [{thum}]({mo})\n**𝚁𝙴𝚀𝚄𝙴𝚂𝚃𝙴𝙳 𝙱𝚈 :** {message.from_user.mention}"""
