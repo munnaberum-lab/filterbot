@@ -26,8 +26,20 @@ def _ytdlp_version():
 
 
 def _reload_ytdlp():
-    """Drop the old yt_dlp modules so the freshly installed version is the one that gets used."""
+    """Drop the old yt_dlp modules so a freshly installed version is the one that gets used.
+    yt-dlp patches urllib3 (_PERCENT_RE) when it is imported; importing it a second time would wrap that
+    patch inside another patch and every request then fails with "'Urllib3PercentREOverride' has no attribute
+    'sub'". So the old patch is removed first."""
     global YoutubeDL
+    try:
+        import urllib3.util.url as _u
+        r = getattr(_u, "_PERCENT_RE", None)
+        while type(r).__name__ == "Urllib3PercentREOverride":
+            r = r.re
+        if r is not None:
+            _u._PERCENT_RE = r
+    except Exception as e:
+        print("yt-dlp reload: could not unpatch urllib3:", e)
     for name in [n for n in sys.modules if n == "yt_dlp" or n.startswith("yt_dlp.") or n.startswith("yt_dlp_ejs")]:
         sys.modules.pop(name, None)
     importlib.invalidate_caches()
@@ -47,9 +59,12 @@ def _update_ytdlp():
         if r.returncode != 0:
             msg = f"update FAILED: {(r.stderr or r.stdout).strip()[-150:]}"
         else:
-            _reload_ytdlp()
             new = _ytdlp_version()
-            msg = f"already latest ({new})" if new == old else f"updated {old} -> {new}"
+            if new == old:
+                msg = f"already latest ({new})"
+            else:
+                _reload_ytdlp()
+                msg = f"updated {old} -> {new}"
     except Exception as e:
         msg = f"update FAILED: {type(e).__name__}: {str(e)[:100]}"
     _update_state["last"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()) + " - " + msg
@@ -188,6 +203,9 @@ def _friendly(e):
             or "unable to download json metadata" in tl):
         return ("**This site's downloader needs an update or the site blocks the bot.**\n"
                 "Admin: send /ytupdate, then try again. If it still fails, this link is not supported.")
+    if "requested format is not available" in tl or "only images are available" in tl:
+        return ("**YouTube gave no playable video for this link.**\n"
+                "Usually its JavaScript check failed or this server's IP is flagged. Admin: /ytcheck.")
     if "429" in t or "too many requests" in tl:
         return ("**YouTube is rate-limiting this server (429).**\n"
                 "Its IP is flagged. Wait a while and retry. Admin: /ytcheck for a diagnosis, /setcookies to add cookies.")
@@ -386,7 +404,7 @@ async def ytcheck(client, message: Message):
     lines = [
         f"yt-dlp {yt_dlp.version.__version__} | python {sys.version_info.major}.{sys.version_info.minor}",
         "JS runtime: " + (shutil.which("deno") or shutil.which("node") or "NONE (YouTube may fail)"),
-        "yt-dlp-ejs: " + ("installed" if importlib.util.find_spec("yt_dlp_ejs") else "MISSING"),
+        "yt-dlp-ejs: " + (__import__("importlib.metadata").metadata.version("yt-dlp-ejs") if importlib.util.find_spec("yt_dlp_ejs") else "MISSING"),
         "proxy: " + ("set" if os.environ.get("YT_PROXY") else "none"),
         "auto-update: " + _update_state["last"],
         "",
