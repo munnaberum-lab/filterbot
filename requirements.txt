@@ -6,6 +6,8 @@ shortzy
 pytz
 aiohttp==3.10.10
 yt-dlp
+yt-dlp-ejs
+deno
 youtube-dl
 ytthumb
 jinja2
