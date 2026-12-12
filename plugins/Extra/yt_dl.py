@@ -14,6 +14,33 @@ from yt_dlp import YoutubeDL
 from pyrogram.errors import MessageNotModified
 import sys, subprocess, threading, importlib, logging
 
+
+# ---- memory protection (Render free = 512 MB hard limit; going over restarts the WHOLE bot) -----------------
+MEM_LIMIT_MB = int(os.environ.get("MEM_LIMIT_MB", "512"))
+MEM_GUARD_MB = int(MEM_LIMIT_MB * 0.62)      # don't START a download/solver when we already use more than this
+os.environ.setdefault("DENO_V8_FLAGS", "--max-old-space-size=256")   # cap the JS solver's heap (inherited by deno)
+_HEAVY = asyncio.Semaphore(1)                # only one download / JS-solver at a time
+
+
+def _mem_used_mb():
+    """RSS of the bot + every child process (deno, pip, ffmpeg ...) in MB."""
+    try:
+        import psutil
+        me = psutil.Process()
+        total = me.memory_info().rss
+        for c in me.children(recursive=True):
+            try:
+                total += c.memory_info().rss
+            except Exception:
+                pass
+        return total / 1e6
+    except Exception:
+        return 0.0
+
+
+BUSY_TEXT = ("**The server is busy right now (low memory).**\n"
+             "Please try again in a minute.")
+
 _update_state = {"last": "not run yet"}
 
 
@@ -73,16 +100,18 @@ def _update_ytdlp():
 
 
 def _auto_update_loop():
-    time.sleep(20)                       # let the bot finish starting first
+    time.sleep(600)                      # never compete with the bot's start-up
     while True:
-        _update_ytdlp()
-        time.sleep(12 * 3600)            # and again twice a day
+        if _mem_used_mb() < MEM_LIMIT_MB * 0.45:
+            _update_ytdlp()
+        else:
+            _update_state["last"] = "skipped (memory busy)"
+        time.sleep(12 * 3600)
 
 
-if os.environ.get("YTDLP_AUTO_UPDATE", "1") != "0":
+# Off by default now: the image is built with the newest yt-dlp, and /ytupdate updates on demand.
+if os.environ.get("YTDLP_AUTO_UPDATE", "0") == "1":
     threading.Thread(target=_auto_update_loop, daemon=True, name="ytdlp-updater").start()
-
-
 
 COOKIE_TMP = os.path.join(__import__("tempfile").gettempdir(), "dotx_cookies.txt")
 _cookie_state = {"info": "no cookies file found"}
@@ -96,7 +125,7 @@ async def _load_db_cookies(force=False):
     if _db_cookie["loaded"] and not force:
         return
     try:
-        doc = await _bot_db.db["yt_cookies"].find_one({"_id": "main"})
+        doc = await asyncio.wait_for(_bot_db.db["yt_cookies"].find_one({"_id": "main"}), timeout=5)
         _db_cookie["text"] = (doc or {}).get("text")
     except Exception as e:
         print("cookies: could not read from database:", e)
@@ -265,7 +294,10 @@ async def song(client, message):
                 path = ydl.prepare_filename(info_dict)
                 ydl.process_info(info_dict)
                 return path
-        audio_file = await asyncio.get_running_loop().run_in_executor(None, _dl)
+        if _mem_used_mb() > MEM_GUARD_MB:
+            return await _safe_edit(m, BUSY_TEXT)
+        async with _HEAVY:
+            audio_file = await asyncio.get_running_loop().run_in_executor(None, _dl)
 
         cap = f"**BY›› [UPDATE]({CHNL_LNK})**"
         secmul, dur, dur_arr = 1, 0, duration.split(':')
@@ -337,7 +369,10 @@ async def vsong(client, message: Message):
         "quiet": True,
         "noplaylist": True,
     }
-    await _safe_edit(pablo, "**Downloading...**")
+    if _mem_used_mb() > MEM_GUARD_MB:
+        return await _safe_edit(pablo, BUSY_TEXT)
+    if _HEAVY.locked():
+        await _safe_edit(pablo, "**Queued** - another download is running, yours starts next...")
     file_path = thumb_path = None
     try:
         def work():
@@ -348,7 +383,11 @@ async def vsong(client, message: Message):
                 reqs = info.get("requested_downloads") or []
                 path = reqs[0].get("filepath") if reqs else ytdl.prepare_filename(info)
                 return info, path
-        info, file_path = await loop.run_in_executor(None, work)
+        async with _HEAVY:
+            if _mem_used_mb() > MEM_GUARD_MB:
+                return await _safe_edit(pablo, BUSY_TEXT)
+            await _safe_edit(pablo, "**Downloading...**")
+            info, file_path = await loop.run_in_executor(None, work)
     except Exception as e:
         print(e)
         return await _safe_edit(pablo, _friendly(e))
@@ -407,6 +446,7 @@ async def ytcheck(client, message: Message):
         "yt-dlp-ejs: " + (__import__("importlib.metadata").metadata.version("yt-dlp-ejs") if importlib.util.find_spec("yt_dlp_ejs") else "MISSING"),
         "proxy: " + ("set" if os.environ.get("YT_PROXY") else "none"),
         "auto-update: " + _update_state["last"],
+        f"memory: {_mem_used_mb():.0f} MB used of {MEM_LIMIT_MB} MB (new downloads pause above {MEM_GUARD_MB} MB)",
         "",
         "cookies: " + info,
     ]
@@ -431,11 +471,17 @@ async def ytcheck(client, message: Message):
         o = _yt_opts(o) if use_cookies else {k: v for k, v in _yt_opts(o).items() if k != "cookiefile"}
         with YoutubeDL(o) as y:
             return y.extract_info("https://www.youtube.com/watch?v=jNQXAC9IJRE", download=False).get("title")
-    for label, flag in (("with cookies", True), ("without cookies", False)):
-        if flag and not path:
+    full = "full" in (message.text or "").lower()
+    tests = [("with cookies", True)] if path else [("without cookies", False)]
+    if full and path:
+        tests.append(("without cookies", False))      # /ytcheck full = both (uses more memory)
+    for label, flag in tests:
+        if _mem_used_mb() > MEM_GUARD_MB:
+            lines.append(f"  {label}: skipped (memory busy)")
             continue
         try:
-            title = await asyncio.wait_for(loop.run_in_executor(None, test, flag), timeout=60)
+            async with _HEAVY:
+                title = await asyncio.wait_for(loop.run_in_executor(None, test, flag), timeout=60)
             lines.append(f"  {label}: OK ({str(title)[:40]})")
         except Exception as e:
             t = str(e)
