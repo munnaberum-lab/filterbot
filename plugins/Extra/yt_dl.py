@@ -7,6 +7,7 @@ import os, re, requests, asyncio, math, time, wget
 from pyrogram import filters, Client
 from pyrogram.types import Message
 from info import CHNL_LNK, ADMINS
+from database.users_chats_db import db as _bot_db
 from youtube_search import YoutubeSearch
 from youtubesearchpython import SearchVideos
 from yt_dlp import YoutubeDL
@@ -72,11 +73,32 @@ COOKIE_TMP = os.path.join(__import__("tempfile").gettempdir(), "dotx_cookies.txt
 _cookie_state = {"info": "no cookies file found"}
 
 
+_db_cookie = {"text": None, "loaded": False}
+
+
+async def _load_db_cookies(force=False):
+    """Cookies the admin saved with /setcookies live in MongoDB (Render's disk is wiped on every restart)."""
+    if _db_cookie["loaded"] and not force:
+        return
+    try:
+        doc = await _bot_db.db["yt_cookies"].find_one({"_id": "main"})
+        _db_cookie["text"] = (doc or {}).get("text")
+    except Exception as e:
+        print("cookies: could not read from database:", e)
+    _db_cookie["loaded"] = True
+
+
 def _find_cookie_source():
+    """-> (raw_text, label) or (None, None). Order: saved in bot (database), env path, Render secret file, ./cookies.txt"""
+    if _db_cookie["text"]:
+        return _db_cookie["text"], "saved in bot"
     for path in (os.environ.get("YT_COOKIES_FILE"), "/etc/secrets/cookies.txt", "cookies.txt"):
         if path and os.path.isfile(path):
-            return path
-    return None
+            try:
+                return open(path, encoding="utf-8", errors="replace").read(), path
+            except Exception:
+                pass
+    return None, None
 
 
 def _normalize_cookies(raw):
@@ -113,29 +135,35 @@ def _normalize_cookies(raw):
     return "\n".join(out) + "\n", fmt
 
 
+def _validate_cookies(raw, out_path):
+    """Normalize + load with yt-dlp's own parser. Raises ValueError if unusable. -> (fmt, jar, names_by_domain)"""
+    clean, fmt = _normalize_cookies(raw)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(clean)
+    from yt_dlp.cookies import YoutubeDLCookieJar
+    jar = YoutubeDLCookieJar(out_path)
+    jar.load(ignore_discard=True, ignore_expires=True)
+    if not len(jar):
+        raise ValueError("file has 0 usable cookies")
+    names = {}
+    for c in jar:
+        names.setdefault(c.domain.lstrip("."), set()).add(c.name)
+    return clean, fmt, jar, names
+
+
 def _prepare_cookies():
     """Returns (path_or_None, info_text, stats). Never raises: a bad file must not break every download."""
-    src = _find_cookie_source()
-    if not src:
-        _cookie_state["info"] = "no cookies file found"
+    raw, src = _find_cookie_source()
+    if raw is None:
+        _cookie_state["info"] = "no cookies yet (send /setcookies to add)"
         return None, _cookie_state["info"], {}
     try:
-        clean, fmt = _normalize_cookies(open(src, encoding="utf-8", errors="replace").read())
-        with open(COOKIE_TMP, "w", encoding="utf-8") as f:
-            f.write(clean)
-        from yt_dlp.cookies import YoutubeDLCookieJar
-        jar = YoutubeDLCookieJar(COOKIE_TMP)
-        jar.load(ignore_discard=True, ignore_expires=True)
-        names = {}
-        for c in jar:
-            names.setdefault(c.domain.lstrip("."), set()).add(c.name)
-        if not len(jar):
-            raise ValueError("file has 0 usable cookies")
+        _clean, fmt, jar, names = _validate_cookies(raw, COOKIE_TMP)
         stats = {"src": src, "format": fmt, "count": len(jar), "names": names, "jar": jar}
-        _cookie_state["info"] = f"{len(jar)} cookies loaded from {src} ({fmt})"
+        _cookie_state["info"] = f"{len(jar)} cookies ({src}, {fmt})"
         return COOKIE_TMP, _cookie_state["info"], stats
     except Exception as e:
-        _cookie_state["info"] = f"cookies file IGNORED: {type(e).__name__}: {str(e)[:120]}"
+        _cookie_state["info"] = f"cookies IGNORED: {type(e).__name__}: {str(e)[:120]}"
         print(_cookie_state["info"])
         return None, _cookie_state["info"], {}
 
@@ -154,7 +182,7 @@ def _friendly(e):
     t = str(e)
     if "confirm you" in t and "bot" in t:
         return ("**YouTube is blocking this server right now** (bot check).\n"
-                "This is on YouTube's side, not your link. Try again later. Admin: send /ytcheck for a diagnosis.")
+                "This is on YouTube's side, not your link. Try again later. Admin: /ytcheck for a diagnosis, /setcookies to add cookies.")
     tl = t.lower()
     if ("yt-dlp -u" in tl or "extractor error" in tl or "unable to extract" in tl or "unsupported url" in tl
             or "unable to download json metadata" in tl):
@@ -162,7 +190,7 @@ def _friendly(e):
                 "Admin: send /ytupdate, then try again. If it still fails, this link is not supported.")
     if "429" in t or "too many requests" in tl:
         return ("**YouTube is rate-limiting this server (429).**\n"
-                "Its IP is flagged. Wait a while and retry. Admin: send /ytcheck for a diagnosis.")
+                "Its IP is flagged. Wait a while and retry. Admin: /ytcheck for a diagnosis, /setcookies to add cookies.")
     if "login required" in tl or "rate-limit" in tl or "empty media response" in tl or "log in" in tl:
         return ("**This site needs a login or is blocking the server.**\n"
                 "Public links sometimes work; private ones need the admin to add a cookies.txt.")
@@ -185,6 +213,7 @@ async def _safe_edit(msg, text):
 
 @Client.on_message(filters.command(['song', 'mp3']) & filters.private)
 async def song(client, message):
+    await _load_db_cookies()
     user_id = message.from_user.id 
     user_name = message.from_user.first_name 
     rpk = "["+user_name+"](tg://user?id="+str(user_id)+")"
@@ -259,6 +288,7 @@ def get_text(message: Message) -> [None,str]:
 @Client.on_message(filters.command(["video", "mp4"]))
 async def vsong(client, message: Message):
     """/video <YouTube search words>  or  /video <link from YouTube, Instagram, ... any site yt-dlp supports>"""
+    await _load_db_cookies()
     urlissed = get_text(message)
     if not urlissed:
         return await message.reply_text("Example: /video your video link or search words")
@@ -351,6 +381,7 @@ async def ytcheck(client, message: Message):
     import shutil, sys, importlib.util, yt_dlp
     from pyrogram import enums
     m = await message.reply_text("Checking...", parse_mode=enums.ParseMode.DISABLED)
+    await _load_db_cookies()
     path, info, st = _prepare_cookies()
     lines = [
         f"yt-dlp {yt_dlp.version.__version__} | python {sys.version_info.major}.{sys.version_info.minor}",
@@ -391,6 +422,7 @@ async def ytcheck(client, message: Message):
         except Exception as e:
             t = str(e)
             why = ("429 rate limit (IP flagged)" if "429" in t else
+                   "video unavailable - for a normal video this means YouTube is refusing this server (IP flagged)" if "unavailable" in t else
                    "bot check (IP flagged / cookies not accepted)" if "confirm you" in t else t[:120])
             lines.append(f"  {label}: FAIL - {why}")
     try:
@@ -409,3 +441,90 @@ async def ytupdate(client, message: Message):
         await m.edit_text("yt-dlp: " + msg, parse_mode=enums.ParseMode.DISABLED)
     except MessageNotModified:
         pass
+
+
+async def _cookie_text_from(client, m):
+    """Text of a cookies file (document) or a pasted message. None if m has neither."""
+    if m is None:
+        return None
+    if m.document:
+        if (m.document.file_size or 0) > 3 * 1024 * 1024:
+            raise ValueError("That file is larger than 3 MB. Export only the cookies of the site you need.")
+        bio = await client.download_media(m, in_memory=True)
+        return bio.getvalue().decode("utf-8", errors="replace")
+    if m.text and not m.text.startswith("/"):
+        return m.text
+    return None
+
+
+@Client.on_message(filters.command(["setcookies", "cookies"]) & filters.private & filters.user(ADMINS))
+async def setcookies(client, message: Message):
+    """Admin: give the bot a cookies.txt. Send the file with caption /setcookies, reply to a file/text with
+    /setcookies, or just send /setcookies and then the file or the pasted text."""
+    from pyrogram import enums
+    D = enums.ParseMode.DISABLED
+    cleanup = [message]
+    raw = None
+    try:
+        for cand in (message, message.reply_to_message):
+            raw = await _cookie_text_from(client, cand)
+            if raw:
+                if cand is not message:
+                    cleanup.append(cand)
+                break
+        if not raw:
+            ans = await client.ask(
+                message.chat.id,
+                "Send your cookies.txt now (as a file), or paste its text here.\nSend /cancel to stop.",
+                timeout=300, parse_mode=D)
+            cleanup += [ans, getattr(ans, "sent_message", None)]
+            if ans.text and ans.text.strip().lower().startswith("/cancel"):
+                return await message.reply_text("Cancelled.", parse_mode=D)
+            raw = await _cookie_text_from(client, ans)
+            if not raw:
+                return await message.reply_text("I did not get a file or text. Send /setcookies again.", parse_mode=D)
+    except asyncio.TimeoutError:
+        return await message.reply_text("Timed out. Send /setcookies again.", parse_mode=D)
+    except ValueError as e:
+        return await message.reply_text(str(e), parse_mode=D)
+
+    try:
+        clean, fmt, jar, names = await asyncio.get_running_loop().run_in_executor(
+            None, _validate_cookies, raw, COOKIE_TMP + ".check")
+    except Exception as e:
+        return await message.reply_text(
+            f"Could not use that file: {type(e).__name__}: {str(e)[:150]}\n"
+            "Export it again in Netscape (cookies.txt) format.", parse_mode=D)
+
+    await _bot_db.db["yt_cookies"].replace_one(
+        {"_id": "main"}, {"_id": "main", "text": clean, "updated": int(time.time())}, upsert=True)
+    _db_cookie.update(text=clean, loaded=True)
+
+    yt = any(k in names.get("youtube.com", set()) for k in ("SAPISID", "__Secure-3PSID", "LOGIN_INFO"))
+    ig = "sessionid" in names.get("instagram.com", set())
+    out = [f"Cookies saved ({len(jar)} cookies, {fmt}).",
+           "YouTube login: " + ("YES" if yt else "NO"),
+           "Instagram login: " + ("YES" if ig else "NO")]
+    if not (yt or ig):
+        out.append("\nNo login cookie found - the browser was probably logged out. "
+                   "Log in first, then export again.")
+    out.append("\nSend /ytcheck to test. For safety I try to delete the file you sent; "
+               "please delete it from your phone too.")
+    await message.reply_text("\n".join(out), parse_mode=D)
+    for m in cleanup:                                   # cookies are as good as a password: don't leave them in the chat
+        try:
+            if m:
+                await m.delete()
+        except Exception:
+            pass
+
+
+@Client.on_message(filters.command("delcookies") & filters.private & filters.user(ADMINS))
+async def delcookies(client, message: Message):
+    from pyrogram import enums
+    await _bot_db.db["yt_cookies"].delete_one({"_id": "main"})
+    _db_cookie.update(text=None, loaded=True)
+    for f in (COOKIE_TMP, COOKIE_TMP + ".check"):
+        if os.path.exists(f):
+            os.remove(f)
+    await message.reply_text("Saved cookies deleted.", parse_mode=enums.ParseMode.DISABLED)
